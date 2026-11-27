@@ -123,13 +123,15 @@ Grid dimensions are integers from 1–512. Glyph spacing, line gaps, and node ga
 
 The landing page and playground live in `site/`, an independent Next.js App Router app. Its website dependencies stay separate from the library. The site consumes the compiled local library and self-hosts its fonts.
 
+Use Node.js 24 LTS and npm, matching `.nvmrc`, CI, and production. With nvm, run `nvm use` from the repository root before installing dependencies.
+
 ```sh
 npm ci
 npm ci --prefix site
 npm run dev
 ```
 
-Use Node.js 24 LTS and npm, then open [localhost:3000](http://localhost:3000). Production and CI use Node.js 24.
+Then open [localhost:3000](http://localhost:3000).
 
 `npm run dev` starts the website, `npm run site:check` checks its types, and `npm run site:build` generates a static export in `site/out/`. These commands build the library first, updating `dist/` in place so checks can run while the website preview is open. Next.js watches website files; after editing library files in `src/`, run `npm run build` to refresh the compiled library.
 
@@ -139,16 +141,23 @@ The README, npm page, and link previews share the website’s glyph wordmark/soc
 
 ## Verification and development
 
-After installing dependencies, install the test browser once:
+After installing the root and website dependencies, install the test browser once:
 
 ```sh
 npx playwright install chromium
-npm test
 ```
+
+Run all verification checks:
+
+```sh
+npm run verify
+```
+
+This runs generation tests, a package-content dry run, website type checking, and the production build in the same order as CI. A failure stops the remaining checks.
 
 `npm test` builds the library and runs four focused generation checks: block text, text composition, SVG silhouettes, and SVG with a caption. Text runs in Node; SVG checks use real Chromium Canvas/Path2D through the development-only Playwright dependency. No portfolio checkout or generated reference assets are needed. The library keeps zero runtime dependencies.
 
-CI runs these checks plus website type checking and the production build. Use the website playground to review animation and interaction behavior manually; the automated suite covers generation only.
+Use the website playground to review animation and interaction behavior manually; the automated suite covers generation only.
 
 See [the roadmap](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/roadmap.md) for the development plan. Host entrance effects, background dots, and portfolio integration remain separate from the library.
 

@@ -6,7 +6,7 @@ The development plan, technical boundaries, and completion criteria for Nanodes.
 
 [`nanodes@0.1.1`](https://www.npmjs.com/package/nanodes/v/0.1.1) is published and tagged `latest`. The matching [GitHub release](https://github.com/Kashif-Rezwi/nanodes/releases/tag/v0.1.1) and [website](https://nanodes.vercel.app) are live. The npm README, homepage and description are verified against the registry. This documentation-only patch retains the runtime, CSS, declarations and API from `0.1.0`.
 
-Earlier release records below describe the state at that release, not the current npm tag. `main` contains the current release; an older branch or version-specific URL can show an earlier version.
+The portfolio pins registry version `0.1.1` in its manifest and lockfile ([integration commit](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/commit/d34e4a8)). Its local vendor archive and duplicated rendering implementation have been removed. Earlier records below describe the state at each release.
 
 ## Workflow
 
@@ -151,7 +151,7 @@ Automated coverage is limited to the four generation checks above. Chromium runs
 3. Replace the Contact section's sampler, alphabet, transition, playback, and art CSS with Nanodes. Keep its 25 technology paths, colors, order, and scale modifiers in the portfolio. Use a processed Astro script for package imports and the shared controller for interaction.
 4. Render the hero with `prepareTextFrame` on the server and remove its duplicated alphabet. Map the portfolio's existing font/accent variables into the library CSS; retain host entrance and dot-field effects.
 5. Run the focused generation suite, inspect the package contents, build the portfolio, and review desktop/mobile, dark/light, keyboard, pause, and reduced-motion behavior. Compare the pre-change output without restoring permanent comparison tooling or fixtures.
-6. Record results here and in the portfolio's existing status/decision documents. Leave both working trees unstaged and uncommitted for owner review.
+6. Record results here and in the portfolio's existing status/decision documents.
 
 #### Integration results — 2026-11-21
 
@@ -159,7 +159,7 @@ Automated coverage is limited to the four generation checks above. Chromium runs
 - All original SVG/label strings, colors and sequence entries, plus the static hero output, match exactly. The original desktop dimensions/font sizes are retained. Dark/light layouts at 320/390/768/1024/1440 px fit without horizontal overflow or artwork clipping.
 - Four generation tests, the Nanodes website type check, portfolio production and preview-base builds, and the portfolio's 19 standard/30 glass contrast checks pass. Browser review covers click, Enter, Space release, persistent pause/resume and reduced motion; the hero is present in production HTML without JavaScript. Review used Chromium; no wider browser support claim is added.
 - The reviewed tarball is 15,720 compressed bytes across 24 files, with only `dist` and standard package metadata/documentation. ESM, CSS and declarations resolve in a separate clean consumer. Private version `0.0.0` remains unpublished.
-- The portfolio retains its own theme/layout/dot-field effects. The owner subsequently removed its pause/resume control and the display outline on both sites; the library website retains its pause control. Verification evidence lives in its `docs/rebuild-02/33-nanodes-integration.md`; temporary captures remain outside the repositories. No reference directory, permanent comparison suite, staging, commits, pushes, merges or deployment were added by this task.
+- The portfolio retains its own theme/layout/dot-field effects. The owner subsequently removed its pause/resume control and the display outline on both sites; the library website retains its pause control. Verification evidence lives in its `docs/rebuild-02/33-nanodes-integration.md`; temporary captures remain outside the repositories.
 
 **Complete when:** both displays consume Nanodes and match the reference experience. Production deployment is separate from local integration.
 
@@ -179,21 +179,21 @@ Automated coverage is limited to the four generation checks above. Chromium runs
 
 #### Release preparation plan
 
-1. Prepare `nanodes@0.1.0` as the first release candidate. The initial public-registry lookup returned 404; ownership was confirmed only by the successful release below. Remove `private`, retain ESM/type/CSS exports, and build automatically with `prepack`.
+1. Prepare `nanodes@0.1.0` as the first release candidate. Remove `private`, retain ESM/type/CSS exports, and build automatically with `prepack`.
 2. Keep the file allowlist limited to `dist`, the changelog and lifecycle integration guide, alongside npm's standard README/license/manifest files. Retain zero runtime and peer dependencies. Do not ship portfolio brand data or website fonts.
 3. Update installation/API examples to the public package imports. Verify React, Vue and Svelte mount/cleanup recipes using the actual tarball in temporary consumers, plus clean ESM/type/CSS imports. Keep the four permanent generation tests unchanged.
 4. Run generation checks, website type/build checks, inspect the tarball and perform a publish dry-run. Record the candidate's integrity and verification limits before release.
-5. After maintainer review and npm login, publish the exact reviewed tarball, verify a clean registry installation and record the release version. Commit/tag/push remain maintainer actions under the standing instruction.
+5. After release review, publish the exact reviewed tarball, verify a clean registry installation and record the release version.
 6. Only after registry verification, change the portfolio from its existing `0.0.0` vendor tarball to the exact published version, remove the vendor archive, update its lockfile and rebuild/review before deployment.
 
 #### Initial release record — 0.1.0 (2026-11-21)
 
-- **Published:** [`nanodes@0.1.0`](https://www.npmjs.com/package/nanodes/v/0.1.0) under the authenticated `kashif-rezwi` account, with `latest` initially pointing to `0.1.0`. The initial rejected token was replaced through npm's browser login; npm's separate publishing verification was completed by the owner. No credentials are stored in repository files.
+- **Published:** [`nanodes@0.1.0`](https://www.npmjs.com/package/nanodes/v/0.1.0), with `latest` initially pointing to `0.1.0`.
 - **Artifact:** 26 files, 17,527 compressed bytes. README and changelog were finalized before publication. The final runtime, declarations and CSS match the tested candidate byte for byte. Registry integrity and a clean registry install match the exact published tarball: `sha512-HAyxOhIOeqdy7DJUkuUZwrthkP5nBNkwb5I1V0V6G6hyoEvhYuOZf0Orf96JxWF4fYnVxtEm6Bwr5dgKqZ6HqA==`.
 - **Contents:** compiled ESM, declarations, CSS, changelog, lifecycle guide and standard package metadata/README/license only. No runtime/peer dependencies, portfolio brand paths, website assets or test tools ship. `prepack` builds automatically; CI now also runs a non-publishing pack dry-run.
 - **Checks:** all four permanent generation tests, website type checking and the production static build pass. The permanent test suite remains unchanged. Clean ESM imports, browser-free text/composition, CSS resolution and public TypeScript contracts work with the actual package.
 - **Framework recipes:** React 19.3.1 (including development Strict Mode), Vue 3.5.46 and Svelte 5.59.1 recipes compile and render using Vite 8.3.8. Two mount/unmount cycles leave no owned display DOM. A clean Astro 7.3.2 production consumer renders static text and interactive SVG output. Browser review used Chromium; these smoke checks do not establish a wider browser/version guarantee. Temporary consumer scaffolds are outside both repositories.
-- **Portfolio:** the owner committed the Phase 4 integration as `fe13b47`. The current `feat/nanodes-integration` working tree now pins registry version `0.1.0` and its SHA-512 in the lockfile; the vendor archive is removed. Production build, unchanged static hero output, click advance, no-outline/no-pause appearance, and 19 standard/30 glass contrast checks pass. Its release dependency changes remain uncommitted.
+- **Portfolio:** the Phase 4 integration (`fe13b47`) was followed by the registry switch (`5925700`), pinning version `0.1.0` and its integrity in the lockfile and removing the vendor archive. Production build, unchanged static hero output, click advance, no-outline/no-pause appearance, and 19 standard/30 glass contrast checks passed. The later `0.1.1` integration is recorded under Current release.
 - **Website:** public installation examples now use `npm install nanodes` and `nanodes/styles.css` rather than source-build setup.
 
 The registry release and first consumer are verified. The release changes were subsequently committed as `b1c9b84` and merged into `main` through [PR #1](https://github.com/Kashif-Rezwi/nanodes/pull/1), with CI passing. Portfolio publication remains separate from the library website. For subsequent releases, update the version/changelog, repeat the documented checks and inspect the final tarball before publishing a new version; `0.1.0` is already published and must not be republished.

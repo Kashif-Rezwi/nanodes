@@ -123,17 +123,7 @@ Grid dimensions are integers from 1–512. Glyph spacing, line gaps, and node ga
 
 The landing page and playground live in `site/`, an independent Next.js App Router app. Its website dependencies stay separate from the library. The site consumes the compiled local library and self-hosts its fonts.
 
-Use Node.js 24 LTS and npm, matching `.nvmrc`, CI, and production. With nvm, run `nvm use` from the repository root before installing dependencies.
-
-```sh
-npm ci
-npm ci --prefix site
-npm run dev
-```
-
-Then open [localhost:3000](http://localhost:3000).
-
-`npm run dev` starts the website, `npm run site:check` checks its types, and `npm run site:build` generates a static export in `site/out/`. These commands build the library first, updating `dist/` in place so checks can run while the website preview is open. Next.js watches website files; after editing library files in `src/`, run `npm run build` to refresh the compiled library.
+Use Node.js 24 and npm. The [development guide](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/development.md#setup) covers setup and local commands; [architecture](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md#website) explains how the website uses the compiled library.
 
 Vercel deploys the static export at [nanodes.vercel.app](https://nanodes.vercel.app). The project uses the repository root and the install/build/output settings in `vercel.json`: install both lockfiles, build the library and website, then serve `site/out/`. Pushes to `main` deploy production; other branches create previews. `SITE_URL` sets the canonical origin and defaults to the package homepage. Keep it set to the production URL for both production and preview builds.
 
@@ -141,23 +131,13 @@ The README, npm page, and link previews share the website’s glyph wordmark/soc
 
 ## Verification and development
 
-After installing the root and website dependencies, install the test browser once:
-
-```sh
-npx playwright install chromium
-```
-
-Run all verification checks:
+From a repository checkout, after following the setup guide:
 
 ```sh
 npm run verify
 ```
 
-This runs generation tests, a package-content dry run, website type checking, and the production build in the same order as CI. A failure stops the remaining checks.
-
-`npm test` builds the library and runs four focused generation checks: block text, text composition, SVG silhouettes, and SVG with a caption. Text runs in Node; SVG checks use real Chromium Canvas/Path2D through the development-only Playwright dependency. No portfolio checkout or generated reference assets are needed. The library keeps zero runtime dependencies.
-
-Use the website playground to review animation and interaction behavior manually; the automated suite covers generation only.
+CI uses the same command: generation tests, package-content inspection, and the production website build with TypeScript checking. See the [verification guide](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/development.md#verification) for targeted checks and manual interaction review.
 
 Contributor setup, work loops, and handoffs are in the [development guide](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/development.md). See [architecture](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md) for the current system and [the roadmap](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/roadmap.md) for product priorities and release history. Host entrance effects, background dots, and portfolio integration remain separate from the library.
 

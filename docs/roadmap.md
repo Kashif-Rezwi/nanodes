@@ -37,22 +37,15 @@ See [architecture](architecture.md) for current modules, preparation/display con
 
 ## Verification and assets
 
-Keep automated verification focused on four generation checks:
-
-- Text produces the expected block glyphs without browser globals.
-- Text nodes stack and sequences share a rectangular grid.
-- SVG paths produce distinct, non-empty silhouette grids using real Canvas/Path2D.
-- The original image preset combines a silhouette with its centered caption.
-
-Use Node for text and Chromium through development-only Playwright for SVGs. `npm test` builds the library and runs both suites. The website playground supports manual visual and interaction review. Detailed playback, accessibility, cleanup, cross-browser, source-comparison, and performance suites are outside the current automated scope.
-
-The public playground uses three original geometric samples. Keep portfolio brand paths out of the package and verify licensing before distributing any brand preset. Local portfolio comparison copies, screenshots, benchmark archives, and their generators are not retained.
+Current test scope and manual review requirements are in [development](development.md#verification). Asset ownership and distribution boundaries are in [architecture](architecture.md#website).
 
 ## Library website
 
 The separate Next.js app is the only playground. Its implementation is described in [architecture](architecture.md#website); local commands and verification are in [development](development.md).
 
-## Development phases
+## Initial development phases (completed)
+
+Phases 1–5 below record the initial delivery and its acceptance criteria. Current work follows the [development workflow](development.md) and uses an active [feature specification](specs/feature-spec.md) when needed.
 
 ### Phase 1 — Faithful extraction
 

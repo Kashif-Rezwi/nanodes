@@ -1,7 +1,6 @@
-<!-- ai-dev-workflow:managed v1 -->
 # Architecture
 
-Nanodes converts text and filled SVG path silhouettes into rectangular glyph frames, then displays those frames through one DOM controller and transition implementation. The library uses native web APIs with zero runtime or framework peer dependencies. Public API details and option defaults are in the [README](../README.md#prepare-content); [development](development.md) covers setup and verification.
+Nanodes converts text and filled SVG path silhouettes into rectangular glyph frames, then displays them through one DOM controller and transition implementation. The [README](../README.md#prepare-content) is the public API/defaults reference; [development](development.md) covers setup and verification.
 
 ## Data flow and modules
 
@@ -11,51 +10,44 @@ TextNode → text.ts ─┐
 SvgNode  → svg.ts ──┘                                  └→ transition.ts
 ```
 
-- [src/index.ts](../src/index.ts) is the public export boundary.
-- [src/types.ts](../src/types.ts) defines text/SVG nodes, scenes, prepared frames, display options, and controller methods.
-- [src/text.ts](../src/text.ts) owns the block alphabet, line layout, spacing, wrapping, and the optical-top-row text helper. It needs no browser globals.
-- [src/svg.ts](../src/svg.ts) samples path silhouettes with detached Canvas 2D surfaces and Path2D. It preserves the original 8× supersampling and opacity-to-glyph mapping.
-- [src/frames.ts](../src/frames.ts) validates scenes, stacks text/SVG nodes with a glyph-row gap, and pads the sequence into a shared rectangular grid. It creates a sampler lazily and reuses its canvases within that preparation call.
-- [src/validation.ts](../src/validation.ts) checks shared input boundaries; [src/path.ts](../src/path.ts) validates path command groups before sampling; [src/display-options.ts](../src/display-options.ts) validates frames and mounting options.
-- [src/display.ts](../src/display.ts) owns an instance's DOM, selected frame, playback reasons, event listeners, and cleanup.
-- [src/transition.ts](../src/transition.ts) implements the diagonal shimmer with elapsed time, a lazily cached wave grid, and exact target assignment at completion. Instant changes bypass it.
+- [src/index.ts](../src/index.ts) is the public export boundary; [src/types.ts](../src/types.ts) defines nodes, scenes, frames, options, and controller contracts.
+- [src/text.ts](../src/text.ts) owns the alphabet, line layout, and optical-top-row helper. It needs no browser globals.
+- [src/svg.ts](../src/svg.ts) samples silhouettes through detached Canvas 2D surfaces and Path2D, preserving the original supersampling and opacity-to-glyph mapping.
+- [src/frames.ts](../src/frames.ts) stacks nodes and pads a sequence into one rectangular grid. It creates the SVG sampler lazily and reuses its canvases within that preparation call.
+- [src/validation.ts](../src/validation.ts) checks shared input boundaries; [src/path.ts](../src/path.ts) validates path commands; [src/display-options.ts](../src/display-options.ts) validates frames and mounting options.
+- [src/display.ts](../src/display.ts) owns instance DOM, selection, playback reasons, listeners, and cleanup.
+- [src/transition.ts](../src/transition.ts) implements the diagonal shimmer with elapsed time, a lazily cached wave grid, and exact target assignment. Instant changes bypass it.
 - [src/styles.css](../src/styles.css) supplies prefixed text/image treatments, responsive sizing, glow, hover enlargement, and reduced-motion styles.
 
 ## Preparation contracts
 
-- A `Scene` has a meaningful accessible label, optional color, and one or more text/SVG nodes. `prepareFrames` defaults to 38 columns, stacks nodes, and bottom-pads scenes to a shared height; explicit rows form a hard boundary.
-- Text nodes support alignment, letter/line spacing, line breaks, glyph-boundary wrapping, and blank/error handling for unsupported characters. Raw text nodes use two rows per logical line.
-- `prepareTextFrame` preserves the original 76-column preset with a blank optical top row. `prepareImageFrames` expresses the original 38 × 17 silhouette/caption preset through the shared composer.
-- Importing the library, preparing text-only scenes, and using the text helper work without browser globals. SVG preparation needs a browser document with Canvas 2D and Path2D; mounting also needs browser DOM, requestAnimationFrame, matchMedia, and CSS color validation.
-- Validate node data before allocating canvases. Reject invalid dimensions, paths, and overflowing content rather than silently clipping the glyph grid. SVG scaling can still crop the silhouette inside its fixed raster; the sampler is not a general SVG document renderer.
+Text preparation and importing the library work without browser globals. SVG sampling requires a browser document with Canvas 2D and Path2D; mounting requires browser DOM and its animation/media/CSS APIs. Validate node data before allocating canvases, and fail clearly on invalid input or grid overflow.
+
+The text and image helpers preserve the original presets through shared preparation code. Detailed node options, supported glyphs, dimensions, and sampler limitations are in the [README](../README.md#prepare-content). Historical sampling and wave geometry are recorded in the [visual baseline](roadmap.md#visual-baseline).
 
 ## Display contracts
 
-`mountDisplay` snapshots prepared frames and options, creates owned DOM inside a caller-owned host, and returns `next`, `show`, `play`, `pause`, `setTransition`, and `destroy`. Framework lifecycle examples are in the [integration guide](integrations.md).
+The controller snapshots frames/options and owns only the DOM it creates inside the host. `destroy` removes owned DOM and scheduled work, listeners, and observers, and is safe to repeat. Framework lifecycle recipes are in the [integration guide](integrations.md).
 
-- Default shimmer duration is 320 ms and autoplay interval is 3,400 ms. The wave uses 65% horizontal and 35% vertical threshold weights. Interruptions start from the currently visible frame.
-- Manual pause persists across events. Hover and keyboard focus hold autoplay; hidden/offscreen displays settle and suspend work. Resuming waits a fresh interval. Reduced motion settles transitions and disables autoplay.
-- Interactive sequences support click, Enter, and Space. Accessible labels describe the settled content; shimmer characters are hidden from assistive technology.
-- `setTransition` preserves selection; switching to instant mode settles an active morph. `destroy` removes owned DOM, timers, animation frames, listeners, and observers, and is safe to repeat.
-- The host controls layout, font sizing, and glow through scoped CSS variables. Preserve source dimensions and established visual output; fonts and rasterization can vary across environments.
+Manual pause persists across events, while an active visible transition may finish. With default options, hover/focus hold autoplay and hidden/offscreen displays settle and suspend work. Reduced motion settles transitions and disables autoplay; resuming autoplay waits a fresh interval. Transition changes preserve selection, and interruptions start from the visible frame. Accessible labels describe content while shimmer characters remain hidden from assistive technology. Hosts supply layout and scoped styling variables.
 
 ## Website
 
-The independent `site/` Next.js App Router app is statically exported. Its React, Mantine, and font dependencies stay in the website manifest and are not library runtime dependencies.
+The independent `site/` Next.js App Router app is statically exported. React, Mantine, and fonts are website dependencies; the library has zero runtime or framework peer dependencies.
 
-- `site/app/` contains landing content, global styles, metadata, the favicon, social image, robots, and sitemap routes.
-- `site/components/glyph-display.tsx` mounts the compiled library after client mount and destroys its display during cleanup. `site/components/playground.tsx` supplies text, SVG-only, and SVG + text controls.
-- The website reuses two bounded SVG frame sets. Playback and transition changes update the controller without resampling or remounting; content changes rebuild the display.
-- The static wordmark uses pure text preparation; the social card renders those same glyph rows as vectors. The favicon and inline mark share the block-letter N design.
-- Original geometric samples live in `site/lib/content.ts`. Keep portfolio technology-brand paths out of the package; consumers supply and license their own paths.
-- The website resolves `nanodes` to local `dist/` through its TypeScript alias. Library compilation precedes website start/check/build. The website remains the only playground; it is not part of the npm artifact.
+- `site/app/` contains landing content, global styles, metadata, icons, social image, robots, and sitemap routes.
+- `site/components/glyph-display.tsx` mounts the compiled library on the client and destroys it during cleanup; `site/components/playground.tsx` supplies text, SVG-only, and combined controls.
+- Two bounded SVG frame sets are reused. Playback/transition changes update the controller without resampling or remounting; content changes rebuild the display.
+- The static wordmark uses pure text preparation; the social card renders those rows as vectors. The favicon and inline mark share the block-letter N.
+- Geometric samples live in `site/lib/content.ts`. Portfolio technology-brand paths stay with the consumer, which supplies and licenses its own assets.
+- A TypeScript alias resolves `nanodes` to local `dist/`. Library compilation precedes website start/check/build. The website is the only playground and stays outside the npm package.
 
 ## Build and distribution
 
-`scripts/build.mjs` compiles strict TypeScript into ES modules and declarations, then copies the library stylesheet. `dist/` is generated output. Both root and website dependency versions are controlled by their own npm lockfiles.
+`scripts/build.mjs` compiles strict TypeScript to ESM/declarations and copies CSS into generated `dist/`. Root and website dependencies have separate npm lockfiles.
 
-`package.json` exposes the ESM/types entry and `nanodes/styles.css`. Its file allowlist ships `dist/`, the changelog, and the consumer integration guide, alongside npm's standard package metadata, README, and license. Internal workflow documents, website assets, tests, and development tools stay outside the package. `prepack` rebuilds before packing.
+The package exports the ESM/types entry and `nanodes/styles.css`. Its allowlist ships `dist/`, the changelog, and consumer integration guide, alongside standard metadata, README, and license. Internal workflow files, website assets, and tests are excluded. `prepack` rebuilds for standalone packing.
 
-`tests/` contains the four generation checks. `scripts/serve.mjs` serves their local browser fixture on port 4173. CI installs both dependency sets and Chromium, then runs the checks described in [development](development.md#verification). Vercel serves only the static `site/out/` output; production website configuration is documented in the [README](../README.md#website-development).
+`scripts/serve.mjs` serves the browser-test fixture on port 4173, separate from the website. CI uses the [shared verification command](development.md#verification). Vercel serves static `site/out/`; production website configuration is in the [README](../README.md#website-development).
 
-Keep this boundary small. Custom elements, framework wrappers, workers, GPU rendering, richer scene graphs, and raster-image sampling need an actual product requirement before extending the architecture.
+Extend the architecture for concrete product requirements; defer generic scene graphs, framework wrappers, workers, GPU rendering, and raster-image sampling until needed.

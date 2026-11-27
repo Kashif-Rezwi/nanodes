@@ -1,4 +1,3 @@
-<!-- ai-dev-workflow:managed v1 -->
 # Feature specification template
 
 Copy this file to `docs/specs/<feature>.md` for a substantial change. Replace the guidance with concrete requirements and remove sections that add no value. Follow the [development workflow](../development.md); small reversible changes do not need a spec.
@@ -32,7 +31,7 @@ Break the change into ordered tasks or phases. For each, name the affected files
 
 ## Verification and review
 
-Map each acceptance criterion to an automated or manual check. Include `npm run verify` and any necessary browser review; record actual results as work proceeds. Keep unrelated verification failures separate from failures introduced by this change.
+Map each acceptance criterion to a check using the [verification guide](../development.md#verification). Record actual results and any necessary browser review as work proceeds. Keep unrelated failures separate from failures introduced by this change.
 
 ## Risks and rollback
 

@@ -25,7 +25,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs && playwright test",
-    "verify": "npm test && npm pack --dry-run && npm run site:check && npm run site:build",
+    "verify": "npm test && npm pack --dry-run --ignore-scripts && npm run site:build",
     "dev": "npm --prefix site run dev",
     "site:build": "npm --prefix site run build",
     "site:check": "npm --prefix site run typecheck",

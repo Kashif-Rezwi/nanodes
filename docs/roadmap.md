@@ -1,6 +1,6 @@
 # Nanodes roadmap
 
-The development plan, technical boundaries, and completion criteria for Nanodes.
+The product development plan, priorities, and completion criteria for Nanodes. Current implementation contracts live in [architecture](architecture.md); contributor procedures live in [development](development.md).
 
 ## Current release
 
@@ -10,9 +10,11 @@ The portfolio pins registry version `0.1.1` in its manifest and lockfile ([integ
 
 ## Workflow
 
-**Plan → Implement → Review.** Work through one phase at a time and verify its completion criteria before expanding the scope.
+**Plan → Implement → Review.** Work through one phase at a time and verify its completion criteria before expanding the scope. Follow the small-change or feature workflow in [development](development.md).
 
 ## Portfolio reference
+
+This records the original implementation. See [architecture](architecture.md#display-contracts) for current playback behavior.
 
 Baseline: [portfolio commit cb8d321](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/commit/cb8d321297700866709cedb96fc1e8df362e8212).
 
@@ -31,30 +33,9 @@ Baseline: [portfolio commit cb8d321](https://github.com/Kashif-Rezwi/Kashif-Rezw
 
 ## Architecture
 
-**Text/SVG preparation → glyph frames → shared display and transition → scoped DOM/CSS**
+See [architecture](architecture.md) for current modules, preparation/display contracts, website integration, and distribution boundaries.
 
-- `text.ts`: one alphabet and pure text preparation, usable without browser globals.
-- `svg.ts`: the original opacity sampler, called only in a browser.
-- `frames.ts`: text/SVG node composition and the original SVG/label preset.
-- `display.ts`: instance-owned DOM, playback, selection, and cleanup for either frame type.
-- `types.ts`, `validation.ts`, and `path.ts`: public content contracts and explicit input boundaries; `display-options.ts` validates mounting configuration.
-- `transition.ts`: the original shimmer algorithm; instant changes bypass it.
-- `styles.css`: prefixed text and image treatments.
-
-Use native APIs with zero runtime or framework peer dependencies. Compile TypeScript into ES modules and declarations, with CSS distributed separately. Keep the playground independent of the library. Defer custom elements, framework wrappers, workers, GPU rendering, and general scene graphs until actual use justifies them.
-
-### Small API
-
-- `Scene` contains a meaningful label, optional color, and a list of `TextNode` / `SvgNode` data. `prepareFrames` stacks nodes with a glyph-row gap and bottom-pads all scenes into the same rectangular grid. Default width is 38 columns; explicit rows are a hard boundary.
-- Text nodes support alignment, letter spacing, line spacing, line breaks, optional glyph-boundary wrapping, and blank/error handling for unsupported glyphs. Do not add rich text, arbitrary positioning, or a scene graph.
-- `prepareTextFrame` preserves the 76-column optical top-row preset; `prepareImageFrames` expresses the original 38 × 17 image/label preset through the composer. Raw text nodes have two rows per logical line; they do not add the hero's optical top row.
-- `mountDisplay` accepts prepared frames, styling variant, autoplay, transition, timing, and hover/click flags. Its controller exposes `next`, `show`, `play`, `pause`, `setTransition`, and `destroy`. Transition changes keep the selected frame and timer; instant mode settles any active morph. Snapshot frames/options at mount so external mutations cannot corrupt a running instance.
-- Manual pause persists across events; active visible transitions may finish. Phase 3 replaces the historical click/hover/hidden-tab quirks with composed pause reasons: focus/hover hold autoplay, hidden/offscreen displays settle and suspend, and resume waits a fresh interval. Glyph output and wave geometry retain the baseline.
-- Prepare text-only scenes without browser globals; request Canvas/Path2D only for SVG nodes. Validate grids and options before mounting, path command groups before sampling, and colors in the browser. Document errors instead of clipping or silently accepting unusable paths.
-- Use host-scoped font family/size and glow radius variables; keep frame color internal to the mounted display. Responsive sizing must preserve the default source dimensions.
-- Keep the website as the only playground, with text, SVG-only, and SVG + text modes, transition selection, and autoplay controls. Advanced text layout options remain in the API.
-
-### Verification and assets
+## Verification and assets
 
 Keep automated verification focused on four generation checks:
 
@@ -69,9 +50,7 @@ The public playground uses three original geometric samples. Keep portfolio bran
 
 ## Library website
 
-The separate `site/` Next.js App Router app introduces Nanodes and demonstrates the real library. Statically render the landing content, metadata, and social card; keep browser rendering and controls inside small client components. The library owns offscreen scheduling and keyboard advance; the website reuses its two bounded SVG frame sets. Use local fonts, native CSS, accessible controls, reduced-motion preferences, and cleanup/offscreen pause for animated specimens. Render the static wordmark with pure text preparation; update preview playback without resampling or remounting, and provide an explicit hero pause/resume control.
-
-The site consumes the compiled local library through a TypeScript alias and has its own dependency manifest and lockfile. Next.js and React are website dependencies only. Keep the website playground and public library API independent; public usage examples now use the published npm imports. `npm run dev` starts the website; the generation tests use a separate local fixture server. The README documents local commands and the production origin setting. Website work does not replace the hardening tasks below.
+The separate Next.js app is the only playground. Its implementation is described in [architecture](architecture.md#website); local commands and verification are in [development](development.md).
 
 ## Development phases
 

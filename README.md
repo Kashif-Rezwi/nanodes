@@ -159,7 +159,7 @@ This runs generation tests, a package-content dry run, website type checking, an
 
 Use the website playground to review animation and interaction behavior manually; the automated suite covers generation only.
 
-See [the roadmap](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/roadmap.md) for the development plan. Host entrance effects, background dots, and portfolio integration remain separate from the library.
+Contributor setup, work loops, and handoffs are in the [development guide](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/development.md). See [architecture](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md) for the current system and [the roadmap](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/roadmap.md) for product priorities and release history. Host entrance effects, background dots, and portfolio integration remain separate from the library.
 
 ## License
 

@@ -47,6 +47,17 @@ There is no dedicated lint or formatter check. Follow `.editorconfig` and the su
 
 Report the exact checks run and distinguish passing, failing, and unperformed checks. Fix failures caused by the task; report unrelated failures with evidence. Once checks pass, repeat them only after further changes or when unresolved concerns justify it.
 
+## Tool instruction discovery
+
+[AGENTS.md](../AGENTS.md) is the shared instruction source. Start each tool in the repository root; these adapters contain no copied project rules.
+
+- **Codex and Cursor Agent:** use the root `AGENTS.md` directly. No separate editor rule tree is needed for this repository.
+- **Claude Code:** [CLAUDE.md](../CLAUDE.md) imports `@AGENTS.md`. This also supports older Claude Code versions that do not discover `AGENTS.md` directly. In a fresh session, use `/memory` to inspect the project instruction files and confirm the shared instructions are included.
+- **Gemini CLI:** [.gemini/settings.json](../.gemini/settings.json) sets `context.fileName` to `["AGENTS.md", "GEMINI.md"]`, adding the shared filename while retaining Gemini's default name. In a trusted repository session, use `/memory show` to inspect the loaded instructions and confirm the Nanodes guidance is present.
+- **Other tools or ordinary chats:** check their instruction discovery support, or explicitly supply `AGENTS.md` and the relevant task record. Add an adapter only when the tool needs one.
+
+Use a fresh session after adding or changing discovery settings. User/organization configuration, workspace trust, and installed tool versions can affect loading. Distinguish file/configuration validation from confirmation that an authenticated session actually loaded the instructions. Keep personal permissions, credentials, and automatic memory outside these shared adapters.
+
 ## Continuing in another session or tool
 
 Start in the same checkout and read [AGENTS.md](../AGENTS.md), the relevant guide, and the active task record. Check the actual branch, commit, and working tree before trusting a checkpoint; it may describe an earlier state. A tool without checkout access needs the relevant files supplied explicitly.

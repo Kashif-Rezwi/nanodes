@@ -45,9 +45,9 @@ const miniFont: Record<string, [string, string]> = {
   ' ': ['  ', '  '],
 };
 
-/** Raw two-row letters, before line placement and frame padding. */
+/** Raw two-row letters from normalized uppercase text, before placement and padding. */
 function renderTextRows(word: string, spacing: number): [string, string] {
-  const glyphs = [...word.toUpperCase()].map(ch => miniFont[ch] ?? [' ', ' ']);
+  const glyphs = [...word].map(ch => miniFont[ch] ?? [' ', ' ']);
   return [glyphs.map(g => g[0]).join(' '.repeat(spacing)), glyphs.map(g => g[1]).join(' '.repeat(spacing))];
 }
 

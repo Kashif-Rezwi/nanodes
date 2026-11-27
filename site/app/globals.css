@@ -439,9 +439,7 @@ pre {
   text-wrap: pretty;
 }
 .code-window-shell pre {
-  padding-block: 24px;
   line-height: 2;
-  font-size: 12px;
 }
 .site-footer {
   display: flex;
@@ -882,7 +880,6 @@ pre {
   }
   .creator {
     order: initial;
-    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

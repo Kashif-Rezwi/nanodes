@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Mounted image and text displays now include the Nanodes attribution badge by default. Pass `branding: false` to `mountDisplay()` to hide it for an individual display.
+
 ## 0.1.1 — 2026-11-21
 
 - Link the package homepage and playground to the public Vercel website.

@@ -22,6 +22,7 @@ export function validateDisplay(frames: readonly GlyphFrame[], options: DisplayO
     variant: choice(options.variant ?? 'image', ['text', 'image'], 'variant'),
     transition: choice(options.transition ?? 'shimmer', ['shimmer', 'none'], 'transition'),
     autoplay: booleanOption(options.autoplay ?? true, 'autoplay'),
+    branding: booleanOption(options.branding ?? true, 'branding'),
     pauseOnHover: booleanOption(options.pauseOnHover ?? true, 'pauseOnHover'),
     pauseWhenOffscreen: booleanOption(options.pauseWhenOffscreen ?? true, 'pauseWhenOffscreen'),
     advanceOnClick: booleanOption(options.advanceOnClick ?? true, 'advanceOnClick'),

@@ -44,9 +44,9 @@ Choose checks by the affected area:
 npm run verify
 ```
 
-CI calls this same script. It runs generation tests, a non-publishing package-content dry run, and the production website build, stopping on failure. The production build includes website TypeScript checking, so the full gate omits the separate `site:check` step. Packaging skips lifecycle scripts here because the tests already build the library; standalone `npm pack` retains its automatic `prepack` build.
+CI calls this same script. It runs generation and display tests, a package-content dry run, and the production website build, stopping on failure. The production build includes website TypeScript checking, so the full gate omits the separate `site:check` step. Packaging skips lifecycle scripts here because the tests already build the library. Standalone `npm pack` retains its automatic `prepack` build.
 
-The four permanent behavioral tests cover block text, text composition, SVG silhouettes, and the image/caption preset. Text runs in Node; SVG checks use real Chromium Canvas/Path2D. Playback, visual parity, keyboard behavior, cleanup, and wider browser compatibility need manual review when affected. Record the actual browsers and checks used.
+Generation tests cover block text, text composition, SVG silhouettes, and the image/caption preset. Text runs in Node and SVG checks use Chromium Canvas/Path2D. Chromium display tests cover attribution, glyph and link activation, tab order, and mount cleanup. Review affected visual and interaction behavior in the browser and record the actual browsers and checks used.
 
 There is no dedicated lint or formatter command; follow `.editorconfig` and the surrounding code style. Report exact commands/results and any unperformed checks. Fix failures introduced by the task; report unrelated failures separately. Repeat passing checks only after further changes or to resolve a concrete concern.
 

@@ -12,6 +12,21 @@
   container-type: inline-size;
 }
 
+.nanodes-image > .nanodes-glyph {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Keep the image padding part of the glyph's pointer target. */
+.nanodes-image > .nanodes-glyph::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .nanodes-ambient-glow {
   position: absolute;
   width: 280px;
@@ -38,7 +53,7 @@
   transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), filter 0.3s ease;
 }
 
-.nanodes-image:hover .nanodes-visual-wrapper {
+.nanodes-image > .nanodes-glyph:hover .nanodes-visual-wrapper {
   transform: scale(1.035) translateZ(0);
 }
 
@@ -95,13 +110,128 @@
   filter: drop-shadow(0 0 var(--nanodes-glow-radius, 10px) color-mix(in srgb, var(--nanodes-accent, #6495ed) 32%, transparent));
 }
 
-.nanodes-display[role="button"] { cursor: pointer; }
-.nanodes-display:focus { outline: none; }
+.nanodes-glyph[role="button"] { cursor: pointer; }
+
+.nanodes-glyph:focus-visible {
+  outline: 2px solid CanvasText;
+  outline-offset: -2px;
+}
+
+.nanodes-display > .nanodes-branding {
+  --nanodes-branding-reveal: 155ms cubic-bezier(0.22, 1, 0.36, 1);
+  --nanodes-branding-expanded-width: 104px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  max-width: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #7461b6;
+  color: light-dark(#7461b6, #c5baff);
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+  overflow: clip;
+  transition: width var(--nanodes-branding-reveal);
+}
+
+.nanodes-branding::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 24px;
+  max-height: 100%;
+  border-radius: 999px;
+  transition: background-color 155ms ease;
+}
+
+.nanodes-branding-mark {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  max-width: 100%;
+  max-height: calc(100% - 4px);
+}
+
+.nanodes-branding-label {
+  position: absolute;
+  right: 32px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  max-height: 100%;
+  color: CanvasText;
+  color: light-dark(#312653, #f3efff);
+  font: 600 0.75rem/1 system-ui, sans-serif;
+  direction: ltr;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(4px);
+  transition: opacity 140ms ease, transform var(--nanodes-branding-reveal);
+}
+
+.nanodes-text .nanodes-branding-label {
+  font-size: 0.6875rem;
+}
+
+@media (any-hover: hover) {
+  .nanodes-display > .nanodes-branding:hover { width: var(--nanodes-branding-expanded-width); }
+
+  .nanodes-branding:hover::before {
+    background: var(--nanodes-branding-hover, color-mix(in srgb, currentColor 16%, transparent));
+  }
+
+  .nanodes-branding:hover .nanodes-branding-label {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.nanodes-display > .nanodes-branding:focus-visible {
+  width: var(--nanodes-branding-expanded-width);
+  outline: none;
+  color: white;
+  color: light-dark(white, #251e3a);
+}
+
+.nanodes-branding:focus-visible::before {
+  background: #6654a4;
+  background: light-dark(#6654a4, #c5baff);
+}
+
+.nanodes-branding:focus-visible .nanodes-branding-label {
+  color: inherit;
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@media (forced-colors: active) {
+  .nanodes-display > .nanodes-branding:focus-visible {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
+
+  .nanodes-branding:focus-visible::before { background: Highlight; }
+}
+
 @media (max-width: 480px) {
   .nanodes-image { padding: 0.75rem 0.25rem; min-height: 240px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nanodes-ambient-glow, .nanodes-visual-wrapper, .nanodes-art { transition: none; }
-  .nanodes-image:hover .nanodes-visual-wrapper { transform: translateZ(0); }
+  .nanodes-display > .nanodes-branding, .nanodes-branding::before,
+  .nanodes-branding-label { transition: none; }
+  .nanodes-image > .nanodes-glyph:hover .nanodes-visual-wrapper { transform: translateZ(0); }
 }

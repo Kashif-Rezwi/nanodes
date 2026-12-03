@@ -47,6 +47,7 @@ export interface GlyphFrame {
 
 export interface DisplayOptions {
   autoplay?: boolean;
+  branding?: boolean;
   transition?: 'shimmer' | 'none';
   variant?: 'text' | 'image';
   duration?: number;

@@ -55,6 +55,15 @@ const display = mountDisplay(document.querySelector('#display'), frames, {
 
 Add `<div id="display"></div>` to the page before mounting. The host supplies layout and available width. Load `nanodes/styles.css` once in your app’s stylesheet entry point.
 
+This mount shows the Nanodes mark in the bottom-right corner. Hover or focus the badge to expand it and reveal “Explore” with a new-tab arrow beside the mark. The link opens the Nanodes website in a new tab. To hide the badge for a display, pass `branding: false` when mounting:
+
+```js
+const display = mountDisplay(document.querySelector('#display'), frames, {
+  autoplay: false,
+  branding: false,
+});
+```
+
 - A scene has a non-empty accessible `label`, optional `color` (default `#a9c8ff`), and one or more nodes.
 - Text nodes contain `type: 'text'` and `text`. Options: `align` (`left`, `center`, `right`), `letterSpacing` (default 1 glyph column), `lineGap` (default 1 glyph row), `wrap` (default false), and `unsupported` (`blank` or `error`, default `blank`). Wrapping breaks at glyph boundaries, including inside words; it never clips part of a glyph.
 - SVG nodes contain `type: 'svg'`, path data in `path`, and optional positive `scale` (default 1). Each occupies a 12-row raster; enlarging the scale can crop the silhouette within that raster. SVG documents, strokes, transforms, photographs, and image URLs are outside this sampler's scope.
@@ -92,10 +101,11 @@ Import from `nanodes` and `nanodes/styles.css` as shown above. The tarball conta
 
 `mountDisplay(host, frames, options?)` accepts prepared `{ ascii, label, color }` frames sharing one rectangular grid. Mount after the browser element exists and call `destroy()` from your framework's cleanup hook. No framework wrapper or peer dependency is required.
 
-Options retain the original defaults:
+Display options:
 
 - `variant: 'image' | 'text'` — styling, default `image`.
-- `autoplay: boolean` — default true; single items never autoplay.
+- `branding: boolean` — default true for both variants. Set false to remove the badge and its tab stop without changing the display layout.
+- `autoplay: boolean` — default true for multiple frames. When an autoplaying display sits alongside other content, give visitors a pause control using the display controller.
 - `transition: 'shimmer' | 'none'` — default shimmer.
 - `duration` and `interval` — milliseconds, defaults 320 and 3400. Zero duration swaps glyphs immediately; the interval must be positive.
 - `pauseOnHover` and `advanceOnClick` — default true. Disabling click advance also removes button semantics; programmatic selection still works. Focus on an interactive display also holds autoplay.
@@ -106,16 +116,16 @@ The controller provides `next()`, `show(index)`, `play()`, `pause()`, `setTransi
 Playback follows these rules:
 
 - Manual pause persists across selection, hover, focus, visibility, and motion changes; an active visible morph may finish.
-- Hover or focus holds autoplay even after a manual advance. Leaving resumes only when no other pause reason applies. Enter advances on press; Space advances on release after a press on that display. Losing focus or hiding the document cancels that press.
+- Hover or focus on the glyph holds autoplay even after a manual advance. Leaving resumes only when no other pause reason applies. Enter advances on press. Space advances on release after a press on that display. Losing focus or hiding the document cancels that press.
 - Hidden/offscreen displays cancel their work and settle the selected target. Manual selection there is immediate. Returning waits a fresh interval instead of showing a partial shimmer.
-- Reduced motion settles transitions, disables autoplay, and removes CSS hover enlargement/transitions. Hosts can supply their own pause control; the library website includes one.
+- Reduced motion settles transitions, disables autoplay, and removes CSS hover enlargement/transitions.
 - Destroy removes owned DOM, timers, animation frames, listeners, and observers; repeated destruction and later controls are inert.
 
 These scheduling rules deliberately harden the portfolio's hover/hidden-tab quirks; glyph sampling, settled output, shimmer geometry, and default timing remain unchanged.
 
 ## Styling and errors
 
-Set these on the host: `--nanodes-font-mono`, `--nanodes-font-size` (responsive cap), and `--nanodes-glow-radius`. Static text also uses `--nanodes-accent-text` and `--nanodes-accent`. Mounted frame colors are set through `--nanodes-color`. Defaults preserve the source treatment; font appearance varies across systems. Interactive displays suppress their rectangular focus outline; hosts can provide a focus treatment that suits their design.
+Set `--nanodes-font-mono`, `--nanodes-font-size` (responsive cap), and `--nanodes-glow-radius` on the host. Static text also uses `--nanodes-accent-text` and `--nanodes-accent`. Mounted frame colors are set through `--nanodes-color`. Defaults preserve the source treatment, with font appearance varying across systems. Hosts can customize the glyph's keyboard focus indicator through `.nanodes-glyph:focus-visible`. The badge follows the host's CSS `color-scheme` and highlights its tap target on keyboard focus. Set `--nanodes-branding-hover` to match the host's control hover background.
 
 Grid dimensions are integers from 1–512. Glyph spacing, line gaps, and node gaps allow 0–512. Empty text intentionally produces blank glyph rows; empty sequences/nodes and blank accessible labels are errors. Unsupported glyphs become spaces unless strict mode is selected. Overflows, invalid dimensions/options/selections, malformed path command groups, and SVG paths with no filled area in the sampling space fail explicitly. Colors are validated when mounted. Missing browser/Canvas capabilities fail without attaching a display. The path sampler is not a general SVG renderer.
 
@@ -137,7 +147,7 @@ From a repository checkout, after following the setup guide:
 npm run verify
 ```
 
-CI uses the same command: generation tests, package-content inspection, and the production website build with TypeScript checking. See the [verification guide](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/development.md#verification) for targeted checks and manual interaction review.
+CI uses the same command to run generation and display tests, inspect the package contents, and build the production website with TypeScript checking. See the [verification guide](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/development.md#verification) for targeted checks and manual interaction review.
 
 Contributor setup, work loops, and handoffs are in the [development guide](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/development.md). See [architecture](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md) for the current system and [the roadmap](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/roadmap.md) for product priorities and release history. Host entrance effects, background dots, and portfolio integration remain separate from the library.
 

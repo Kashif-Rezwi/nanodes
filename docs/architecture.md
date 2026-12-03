@@ -29,6 +29,8 @@ The text and image helpers preserve the original presets through shared preparat
 
 The controller snapshots frames/options and owns only the DOM it creates inside the host. `destroy` removes owned DOM and scheduled work, listeners, and observers, and is safe to repeat. Framework lifecycle recipes are in the [integration guide](integrations.md).
 
+The display root holds the glyph control and, by default, a sibling attribution link. Glyph events stay on the control and the badge uses native link activation. The badge embeds the site's block-letter N path and uses the distributed stylesheet for its placement, label, and focus treatment.
+
 Manual pause persists across events, while an active visible transition may finish. With default options, hover/focus hold autoplay and hidden/offscreen displays settle and suspend work. Reduced motion settles transitions and disables autoplay; resuming autoplay waits a fresh interval. Transition changes preserve selection, and interruptions start from the visible frame. Accessible labels describe content while shimmer characters remain hidden from assistive technology. Hosts supply layout and scoped styling variables.
 
 ## Website

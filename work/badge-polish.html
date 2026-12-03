@@ -1,0 +1,215 @@
+<div id="nanodes-badge-polish" class="viz-carousel viz-dotted-background" aria-label="Nanodes badge treatments">
+  <section data-variant="Current badge" aria-label="Current badge"></section>
+  <section data-variant="Soft reveal" aria-label="Soft reveal" hidden></section>
+  <section data-variant="New-tab cue" aria-label="New-tab cue" hidden></section>
+</div>
+
+<template id="nanodes-badge-specimen">
+  <div class="nano-specimen">
+    <pre class="nano-art" role="img" aria-label="Nanodes spark glyph and the word CREATE">
+                  ▒▒
+                  ██
+                 ▓██▓
+               ░▓████▓░
+          ░▒▓████████████▓▒░
+          ░▒▓████████████▓▒░
+               ░▓████▓░
+                 ▓██▓
+                  ██
+                  ▒▒
+
+
+
+       █▀▀ █▀█ █▀▀ █▀█ ▀█▀ █▀▀
+       █▄▄ █▀▄ ██▄ █▀█  █  ██▄</pre>
+    <a class="nano-badge" href="https://nanodes.vercel.app/" target="_blank" rel="noopener noreferrer"
+       aria-label="Explore Nanodes" aria-description="Opens in a new tab">
+      <span class="nano-caption" aria-hidden="true">Explore</span>
+      <span class="nano-mark" aria-hidden="true"></span>
+    </a>
+  </div>
+</template>
+
+<style>
+  #nanodes-badge-polish > section {
+    padding: 0.875rem 1rem;
+  }
+
+  #nanodes-badge-polish .nano-specimen {
+    --nano-surface: light-dark(#f2f4fc, #1b1f29);
+    --nano-art: light-dark(#4965a6, #a8c2ff);
+    --nano-mark: light-dark(#7461b6, #c5baff);
+    --nano-fill: light-dark(#e7e2fa, #293860);
+    --nano-ink: light-dark(#312653, #f3efff);
+    --nano-focus-fill: light-dark(#6654a4, #c5baff);
+    --nano-focus-ink: light-dark(#fff, #251e3a);
+    --nano-duration: 180ms;
+    --nano-ease: cubic-bezier(0.2, 0, 0, 1);
+    --nano-expand: 88px;
+    --nano-label-offset: 0;
+    position: relative;
+    display: grid;
+    place-items: center;
+    container-type: inline-size;
+    box-sizing: border-box;
+    width: min(100%, 33rem);
+    min-height: 18rem;
+    margin: auto;
+    padding: 0 0 0.5rem;
+    border-radius: 0.75rem;
+    background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--nano-art) 14%, transparent), transparent 62%),
+      var(--nano-surface);
+  }
+
+  #nanodes-badge-polish .nano-art {
+    width: 38ch;
+    max-width: 100%;
+    margin: 0;
+    color: var(--nano-art);
+    font: 900 min(0.96rem, 3.35cqw)/1.05 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-shadow: 0 0 1.35rem color-mix(in srgb, var(--nano-art) 44%, transparent);
+  }
+
+  #nanodes-badge-polish .nano-badge {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: 44px;
+    height: 44px;
+    overflow: clip;
+    color: var(--nano-mark);
+    text-decoration: none;
+    transition: width var(--nano-duration) var(--nano-ease);
+  }
+
+  #nanodes-badge-polish .nano-badge::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 24px;
+    border-radius: 999px;
+    transition: background-color var(--nano-duration) ease;
+  }
+
+  #nanodes-badge-polish .nano-mark {
+    position: absolute;
+    inset: auto 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 24px;
+    border-radius: 999px;
+    transition: background-color var(--nano-duration) ease;
+  }
+
+  #nanodes-badge-polish .nano-mark::after {
+    content: "";
+    width: 32px;
+    height: 32px;
+    background: currentColor;
+    clip-path: path("M4 4h6v12h-6zM10 10h6v6h-6zM22 4h6v12h-6zM4 16h6v12h-6zM16 16h6v6h-6zM22 16h6v12h-6z");
+    transform: translateY(-4px) scale(0.625);
+  }
+
+  #nanodes-badge-polish .nano-caption {
+    position: absolute;
+    inset: auto 32px 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    width: max-content;
+    color: var(--nano-ink);
+    font: 600 0.75rem/1 system-ui, sans-serif;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(var(--nano-label-offset));
+    transition: opacity 140ms ease, transform var(--nano-duration) var(--nano-ease);
+  }
+
+  #nanodes-badge-polish .nano-caption svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  #nanodes-badge-polish .nano-badge:is(:hover, :focus-visible),
+  #nanodes-badge-polish .nano-specimen[data-expanded] .nano-badge {
+    width: var(--nano-expand);
+  }
+
+  #nanodes-badge-polish .nano-badge:is(:hover, :focus-visible)::before,
+  #nanodes-badge-polish .nano-specimen[data-expanded] .nano-badge::before {
+    background: var(--nano-fill);
+  }
+
+  #nanodes-badge-polish .nano-badge:is(:hover, :focus-visible) .nano-caption,
+  #nanodes-badge-polish .nano-specimen[data-expanded] .nano-caption {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  #nanodes-badge-polish .nano-badge:focus-visible {
+    outline: none;
+    --nano-fill: var(--nano-focus-fill);
+    --nano-ink: var(--nano-focus-ink);
+    color: var(--nano-focus-ink);
+  }
+
+  #nanodes-badge-polish [data-variant="Soft reveal"] .nano-specimen {
+    --nano-expand: 92px;
+    --nano-label-offset: 4px;
+    --nano-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #nanodes-badge-polish [data-variant="Soft reveal"] .nano-badge:is(:hover, :focus-visible) .nano-mark,
+  #nanodes-badge-polish [data-variant="Soft reveal"] .nano-specimen[data-expanded] .nano-mark {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  #nanodes-badge-polish [data-variant="New-tab cue"] .nano-specimen {
+    --nano-expand: 104px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #nanodes-badge-polish :is(.nano-badge, .nano-caption, .nano-mark),
+    #nanodes-badge-polish .nano-badge::before {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  (() => {
+    const carousel = document.getElementById("nanodes-badge-polish");
+    const template = document.getElementById("nanodes-badge-specimen");
+    for (const variant of carousel.querySelectorAll("[data-variant]")) {
+      variant.append(template.content.cloneNode(true));
+      const specimen = variant.querySelector(".nano-specimen");
+      const name = variant.dataset.variant;
+      specimen.setAttribute("aria-label", name + " settings");
+
+      if (name === "New-tab cue") {
+        const arrow = document.createElement("i");
+        arrow.dataset.lucide = "arrow-up-right";
+        arrow.setAttribute("aria-hidden", "true");
+        variant.querySelector(".nano-caption").append(arrow);
+      }
+
+      const state = { expanded: false, duration: name === "Soft reveal" ? 155 : 180 };
+      const render = () => {
+        specimen.toggleAttribute("data-expanded", state.expanded);
+        specimen.style.setProperty("--nano-duration", state.duration + "ms");
+      };
+      render();
+      if (globalThis.Tweak) {
+        const tweak = new globalThis.Tweak({ container: specimen, onChange: render });
+        tweak.addToggle(state, "expanded", { label: "Show expanded" });
+        if (name !== "Current badge") {
+          tweak.addSlider(state, "duration", { min: 0, max: 280, step: 5, unit: "ms", label: "Reveal duration" });
+        }
+      }
+    }
+    globalThis.lucide?.createIcons();
+  })();
+</script>

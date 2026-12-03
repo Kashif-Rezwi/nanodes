@@ -510,6 +510,7 @@ pre {
 .glyph-renderer {
   --nanodes-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --nanodes-font-size: 1rem;
+  --nanodes-branding-hover: var(--mantine-color-nanodes-light-hover);
   min-width: 0;
 }
 .glyph-surface {
@@ -540,21 +541,11 @@ pre {
   line-height: 1.05;
 }
 .glyph-hero {
-  position: relative;
   --nanodes-font-size: 1.25rem;
 }
 .glyph-hero .glyph-surface {
   min-height: 335px;
   padding: 20px 28px 12px;
-}
-.glyph-pause {
-  position: absolute;
-  right: 24px;
-  bottom: 0;
-  color: var(--muted);
-}
-.glyph-pause:hover {
-  color: var(--accent);
 }
 .glyph-hero .nanodes-image {
   contain: layout;

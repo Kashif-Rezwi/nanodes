@@ -3,6 +3,51 @@ import type { GlyphFrame, DisplayOptions, DisplayController } from './types.js';
 import { validateDisplay } from './display-options.js';
 import { choice } from './validation.js';
 
+function createBranding(doc: Document): HTMLAnchorElement {
+  const link = doc.createElement('a');
+  link.className = 'nanodes-branding';
+  link.href = 'https://nanodes.vercel.app/';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.setAttribute('aria-label', 'Explore Nanodes');
+  link.setAttribute('aria-description', 'Opens in a new tab');
+
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  const mark = doc.createElementNS(svgNamespace, 'svg');
+  mark.classList.add('nanodes-branding-mark');
+  mark.setAttribute('width', '20');
+  mark.setAttribute('height', '20');
+  mark.setAttribute('viewBox', '0 0 32 32');
+  mark.setAttribute('fill', 'currentColor');
+  mark.setAttribute('aria-hidden', 'true');
+  const path = doc.createElementNS(svgNamespace, 'path');
+  // The official block-letter N from site/app/icon.svg.
+  path.setAttribute('d', 'M4 4h6v12h-6zM10 10h6v6h-6zM22 4h6v12h-6zM4 16h6v12h-6zM16 16h6v6h-6zM22 16h6v12h-6z');
+  mark.append(path);
+
+  const label = doc.createElement('span');
+  label.className = 'nanodes-branding-label';
+  label.textContent = 'Explore';
+  label.setAttribute('aria-hidden', 'true');
+
+  const arrow = doc.createElementNS(svgNamespace, 'svg');
+  arrow.setAttribute('width', '13');
+  arrow.setAttribute('height', '13');
+  arrow.setAttribute('viewBox', '0 0 16 16');
+  arrow.setAttribute('fill', 'none');
+  arrow.setAttribute('stroke', 'currentColor');
+  arrow.setAttribute('stroke-width', '1.5');
+  arrow.setAttribute('stroke-linecap', 'round');
+  arrow.setAttribute('stroke-linejoin', 'round');
+  const arrowPath = doc.createElementNS(svgNamespace, 'path');
+  arrowPath.setAttribute('d', 'M4 12l8-8M5 4h7v7');
+  arrow.append(arrowPath);
+  label.append(arrow);
+
+  link.append(mark, label);
+  return link;
+}
+
 /** Mount prepared text or image frames into a caller-owned host. */
 export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], options: DisplayOptions = {}): DisplayController {
   const config = validateDisplay(input, options);
@@ -22,9 +67,11 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
   if (frames.some(frame => !win.CSS.supports('color', frame.color))) throw new TypeError('Invalid frame color.');
   const container = doc.createElement('div');
   container.className = 'nanodes-display nanodes-' + variant;
+  const glyph = doc.createElement('div');
+  glyph.className = 'nanodes-glyph';
   const interactive = config.advanceOnClick && frames.length > 1;
-  if (interactive) container.tabIndex = 0;
-  container.setAttribute('role', interactive ? 'button' : 'img');
+  if (interactive) glyph.tabIndex = 0;
+  glyph.setAttribute('role', interactive ? 'button' : 'img');
   const wrapper = doc.createElement('div');
   wrapper.className = variant === 'text' ? 'nanodes-text-wrapper' : 'nanodes-visual-wrapper';
   const display = doc.createElement('pre');
@@ -36,9 +83,12 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
   if (variant === 'image') {
     const glow = doc.createElement('div');
     glow.className = 'nanodes-ambient-glow';
+    // The glow uses the display's flex alignment for its absolute position.
     container.append(glow);
   }
-  container.append(wrapper);
+  glyph.append(wrapper);
+  container.append(glyph);
+  if (config.branding) container.append(createBranding(doc));
   host.append(container);
 
   const morph = createMorph(display, columns, rows, reducedMotion, config.duration);
@@ -59,7 +109,7 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
     index = (nextIndex + frames.length) % frames.length;
     const target = frames[index];
     container.style.setProperty('--nanodes-color', target.color);
-    container.setAttribute('aria-label', interactive ? target.label + '. Show next item' : target.label);
+    glyph.setAttribute('aria-label', interactive ? target.label + '. Show next item' : target.label);
     if (immediate || doc.hidden || !visible || transition === 'none' || config.duration === 0) settle();
     else morph.morphTo(target.ascii);
   }
@@ -99,7 +149,7 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
   function onLeave() { hovered = false; syncPlayback(); }
   function onFocus() { focused = true; syncPlayback(); }
   function onBlur(event: FocusEvent) {
-    if (event.relatedTarget instanceof win.Node && container.contains(event.relatedTarget)) return;
+    if (event.relatedTarget instanceof win.Node && glyph.contains(event.relatedTarget)) return;
     focused = false;
     spacePressed = false;
     syncPlayback();
@@ -121,15 +171,15 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
       })
     : null;
   if (interactive) {
-    container.addEventListener('click', onClick);
-    container.addEventListener('keydown', onKeyDown);
-    container.addEventListener('keyup', onKeyUp);
-    container.addEventListener('focusin', onFocus);
-    container.addEventListener('focusout', onBlur);
+    glyph.addEventListener('click', onClick);
+    glyph.addEventListener('keydown', onKeyDown);
+    glyph.addEventListener('keyup', onKeyUp);
+    glyph.addEventListener('focusin', onFocus);
+    glyph.addEventListener('focusout', onBlur);
   }
   if (config.pauseOnHover) {
-    container.addEventListener('mouseenter', onEnter);
-    container.addEventListener('mouseleave', onLeave);
+    glyph.addEventListener('mouseenter', onEnter);
+    glyph.addEventListener('mouseleave', onLeave);
   }
   reducedMotion.addEventListener('change', onMotionChange);
   doc.addEventListener('visibilitychange', onVisibilityChange);
@@ -160,13 +210,13 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
       stopCycle();
       morph.cancel();
       observer?.disconnect();
-      container.removeEventListener('click', onClick);
-      container.removeEventListener('keydown', onKeyDown);
-      container.removeEventListener('keyup', onKeyUp);
-      container.removeEventListener('focusin', onFocus);
-      container.removeEventListener('focusout', onBlur);
-      container.removeEventListener('mouseenter', onEnter);
-      container.removeEventListener('mouseleave', onLeave);
+      glyph.removeEventListener('click', onClick);
+      glyph.removeEventListener('keydown', onKeyDown);
+      glyph.removeEventListener('keyup', onKeyUp);
+      glyph.removeEventListener('focusin', onFocus);
+      glyph.removeEventListener('focusout', onBlur);
+      glyph.removeEventListener('mouseenter', onEnter);
+      glyph.removeEventListener('mouseleave', onLeave);
       reducedMotion.removeEventListener('change', onMotionChange);
       doc.removeEventListener('visibilitychange', onVisibilityChange);
       container.remove();

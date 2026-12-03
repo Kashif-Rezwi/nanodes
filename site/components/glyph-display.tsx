@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ActionIcon, Button } from "@mantine/core";
-import { useReducedMotion } from "@mantine/hooks";
+import { Button } from "@mantine/core";
 import {
   mountDisplay,
   prepareFrames,
@@ -67,16 +66,13 @@ export function GlyphDisplay({
   const instance = useRef<DisplayController | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  const [paused, setPaused] = useState(false);
-  const reducedMotion = useReducedMotion();
-  const playing = autoplay && !paused;
-  const playback = useRef({ playing, transition });
+  const playback = useRef({ autoplay, transition });
 
   useEffect(() => {
-    playback.current.playing = playing;
-    if (playing) instance.current?.play();
+    playback.current.autoplay = autoplay;
+    if (autoplay) instance.current?.play();
     else instance.current?.pause();
-  }, [playing]);
+  }, [autoplay]);
 
   useEffect(() => {
     playback.current.transition = transition;
@@ -90,7 +86,7 @@ export function GlyphDisplay({
     try {
       display = mountDisplay(element, content(mode, text, shape), {
         variant: mode === "text" ? "text" : "image",
-        autoplay: playback.current.playing,
+        autoplay: playback.current.autoplay,
         transition: playback.current.transition,
       });
       instance.current = display;
@@ -110,7 +106,6 @@ export function GlyphDisplay({
   }, [mode, text, shape]);
 
   const count = mode === "text" || shape === "all" ? 3 : 1;
-  const pauseLabel = paused ? "Resume shape animation" : "Pause shape animation";
   return (
     <div className={`glyph-renderer ${hero ? "glyph-hero" : ""}`}>
       <div className="glyph-surface">
@@ -152,30 +147,6 @@ export function GlyphDisplay({
           </div>
         )}
       </div>
-      {hero && autoplay && ready && !reducedMotion && (
-        <ActionIcon
-          className="glyph-pause"
-          variant="subtle"
-          size={44}
-          radius="xl"
-          type="button"
-          aria-label={pauseLabel}
-          title={pauseLabel}
-          onClick={() => setPaused((value) => !value)}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              d={paused ? "M8 5v14l11-7z" : "M7 5h4v14H7zM14 5h4v14h-4z"}
-            />
-          </svg>
-        </ActionIcon>
-      )}
     </div>
   );
 }

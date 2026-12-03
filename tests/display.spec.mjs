@@ -164,7 +164,11 @@ for (const colorScheme of ['light', 'dark']) {
 
       const linkBounds = await link.boundingBox();
       expect(linkBounds.width).toBe(44);
-      if (variant === 'image') expect(linkBounds.height).toBe(44);
+      if (variant === 'image') {
+        // WebKit loses the glow's flex centering if it lives inside the glyph grid.
+        await expect(display.locator('.nanodes-display > .nanodes-ambient-glow')).toHaveCount(1);
+        expect(linkBounds.height).toBe(44);
+      }
       expect(linkBounds.x + linkBounds.width).toBeCloseTo(bounds.x + bounds.width);
       expect(linkBounds.y + linkBounds.height).toBeCloseTo(bounds.y + bounds.height);
       await link.hover();

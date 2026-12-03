@@ -83,7 +83,8 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
   if (variant === 'image') {
     const glow = doc.createElement('div');
     glow.className = 'nanodes-ambient-glow';
-    glyph.append(glow);
+    // The glow uses the display's flex alignment for its absolute position.
+    container.append(glow);
   }
   glyph.append(wrapper);
   container.append(glyph);

@@ -10,7 +10,7 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 
 ## Create and preview
 
-1. [ ] **[Live two-frame editor](live-two-frame-editor.md)** — Let visitors edit both ends of a transition using text and the existing SVG presets, including a shape with a caption. Update the preview as they edit. Show supported characters and keep the last valid preview visible when an input is invalid. **Done when** either frame can be edited and replayed with pointer or keyboard input, and validation feedback identifies the field to fix.
+1. [x] **[Playground sequence editor](sequence-editor.md)** — Start with an editable Text, Image, or Image + text example. Add, arrange, and remove frames in one list. **Done when** visitors can edit and preview the full sequence on narrow screens and with keyboard input, and each invalid draft identifies what to fix. Builds on the [live two-frame editor](live-two-frame-editor.md).
 
 ## Reuse and share
 
@@ -33,7 +33,7 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 
 ## Prepare the public demo
 
-7. [ ] **Quickstart and contribution entry point** — Add a short path from the gallery to installation and the relevant integration recipe. Document how to contribute an original two-frame preset.
+7. [ ] **Quickstart and contribution entry point** — Add a short path from the gallery to installation and the relevant integration recipe. Document how to contribute an original starter sequence.
 8. [ ] **Launch material** — Capture a short LinkedIn demo showing a use case, a live edit, and the result running elsewhere. Outline a technical follow-up on Canvas sampling, DOM playback, reduced motion, and cleanup. Use feedback to guide the next expansion.
 
 ## Follow-up features
@@ -41,7 +41,8 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 9. [ ] **Cell-by-cell dissolve** — Add one animated alternative to Shimmer and compare both on the same two frames. Verify that interruptions settle on the latest frame and reduced motion reaches the target immediately.
 10. [ ] **Custom SVG path input** — Let creators paste a supported filled path and get clear feedback when it cannot be sampled. Full SVG documents and other shapes can inform a later expansion of the input format.
 11. [ ] **Raster image input** — Explore local PNG/JPEG sampling into the existing glyph grid if feedback points to photo or bitmap use cases. Treat this as input work separate from downloading a PNG of a glyph design. Use feedback to prioritize additional effects or framework-specific packages.
+12. [ ] **Single image playground example** — Show how one image becomes pixel-style Nanodes artwork for a GitHub README intro or documentation. The starter menu lists it as planned. Decide the source image and export workflow during design, using the raster input and static export work above.
 
 ## Working through the plan
 
-Start with the live two-frame editor. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.
+Finish the sequence editor before starting Copy code. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.

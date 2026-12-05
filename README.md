@@ -28,7 +28,11 @@ ES modules only; no runtime or framework peer dependencies. Use a bundler that r
 
 ## Playground
 
-Try [the live playground](https://nanodes.vercel.app/#playground) with text, SVG shapes, and SVG + text, shimmer/instant transitions, and autoplay controls. Its geometric samples stay separate from the library.
+Open the [playground](https://nanodes.vercel.app/#playground) and choose a starter sequence for text, preset SVG shapes, or a shape with a caption. Select a frame in the strip or use the arrows below the preview to preview and edit it. Use **+** to add a frame and **×** to remove it.
+
+While focus is inside the editor, use **⌘/Ctrl + Z** to undo frame changes and **⌘/Ctrl + Shift + Z** to redo. **Ctrl + Y** also redoes. History includes adding and removing frames, changing their content or type, and loading a starter.
+
+Use **Play sequence** to preview from the first frame with Shimmer or Instant, and turn on **Loop** to repeat. Each frame previews independently, so you can keep editing valid frames while you fix a flagged frame.
 
 ## Prepare content
 

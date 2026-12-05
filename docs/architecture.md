@@ -38,10 +38,12 @@ Manual pause persists across events, while an active visible transition may fini
 The independent `site/` Next.js App Router app is statically exported. React, Mantine, and fonts are website dependencies; the library has zero runtime or framework peer dependencies.
 
 - `site/app/` contains landing content, global styles, metadata, icons, social image, robots, and sitemap routes.
-- `site/components/glyph-display.tsx` mounts the compiled library on the client and destroys it during cleanup; `site/components/playground.tsx` supplies text, SVG-only, and combined controls.
-- Two bounded SVG frame sets are reused. Playback/transition changes update the controller without resampling or remounting; content changes rebuild the display.
+- The hero in `site/components/glyph-display.tsx` mounts a cached preset sequence and advances on visitor input. The playground in `site/components/playground.tsx` owns an ordered list of drafts with stable IDs and a shared frame inspector.
+- `site/lib/playground-history.ts` keeps frame snapshots and selection for keyboard undo/redo. Selecting a frame updates the current selection, and changing a frame records a snapshot and clears redo history.
+- `site/lib/playground.ts` defines starter sequences and prepares each draft independently. It centers the artwork on a common grid for a bounded preview. Independent preparation keeps valid frames available while a different draft has an error.
+- `site/components/use-playground-preview.ts` mounts accepted frames through the library and schedules each preview step through `show(index)`. The website owns frame dwell and playback position independently of the selected draft.
 - The static wordmark uses pure text preparation; the social card renders those rows as vectors. The favicon and inline mark share the block-letter N.
-- Geometric samples live in `site/lib/content.ts`. Portfolio technology-brand paths stay with the consumer, which supplies and licenses its own assets.
+- Geometric samples live in `site/lib/content.ts` and the playground model. Portfolio technology-brand paths stay with the consumer, which supplies and licenses its own assets.
 - A TypeScript alias resolves `nanodes` to local `dist/`. Library compilation precedes website start/check/build. The website is the only playground and stays outside the npm package.
 
 ## Build and distribution

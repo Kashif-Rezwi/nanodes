@@ -10,7 +10,7 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 
 ## Create and preview
 
-1. [ ] **Live two-frame editor** — Let visitors edit both ends of a transition using text and the existing SVG presets, including a shape with a caption. Update the preview as they edit. Show supported characters and keep the last valid preview visible when an input is invalid. **Done when** either frame can be edited and replayed with pointer or keyboard input, and validation feedback identifies the field to fix.
+1. [ ] **[Live two-frame editor](live-two-frame-editor.md)** — Let visitors edit both ends of a transition using text and the existing SVG presets, including a shape with a caption. Update the preview as they edit. Show supported characters and keep the last valid preview visible when an input is invalid. **Done when** either frame can be edited and replayed with pointer or keyboard input, and validation feedback identifies the field to fix.
 
 ## Reuse and share
 

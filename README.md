@@ -92,7 +92,7 @@ npm pack
 `prepack` builds the library automatically. In another project, install the generated artifact:
 
 ```sh
-npm install /absolute/path/to/nanodes-0.1.1.tgz
+npm install /absolute/path/to/nanodes-0.1.2.tgz
 ```
 
 Import from `nanodes` and `nanodes/styles.css` as shown above. The tarball contains compiled ES modules, declarations, CSS, and package documentation. The portfolio is the first integration of the extracted text and SVG treatment.

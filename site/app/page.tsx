@@ -69,7 +69,7 @@ export default function Home() {
               </div>
             </div>
             <div className="hero-specimen">
-              <GlyphDisplay hero />
+              <GlyphDisplay />
             </div>
           </section>
           <section

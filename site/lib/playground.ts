@@ -1,8 +1,6 @@
-import { prepareFrames, type GlyphFrame, type Scene } from "nanodes";
+import { prepareFrames, type GlyphFrame } from "nanodes";
 import { shapes } from "./content";
-
-export type FrameMode = "text" | "svg" | "composed";
-export type StarterId = "text" | "image" | "composed";
+import type { ContentNode, Diagnostic, FrameDraft, FrameMode, Settings, StarterId } from "./playground/types";
 
 const pipelineShapes = [
   {
@@ -30,112 +28,145 @@ const pipelineShapes = [
 
 export const playgroundShapes = [...shapes, ...pipelineShapes] as const;
 
-export interface FrameDraft {
-  id: string;
-  mode: FrameMode;
-  shape: (typeof playgroundShapes)[number];
-  text: string;
-  caption: string;
+type Shape = (typeof playgroundShapes)[number];
+export const frameModes: readonly { value: FrameMode; label: string }[] = [
+  { value: "text", label: "Text" }, { value: "svg", label: "Image" }, { value: "composed", label: "Image + text" },
+];
+
+export function changeMode(frame: FrameDraft, mode: FrameMode): FrameDraft {
+  const all = [...frame.nodes, ...frame.parked];
+  const image = all.filter(node => node.type === "svg");
+  const text = all.filter(node => node.type === "text" && node.role === (mode === "composed" ? "caption" : "body"));
+  const nodes = mode === "svg" ? image : mode === "text" ? text : [...image, ...text];
+  return { ...frame, mode, nodes, parked: all.filter(node => !nodes.includes(node)) };
 }
 
-export interface StarterExample {
-  id: StarterId;
-  typeLabel: string;
-  title: string;
-  frames: readonly FrameDraft[];
+export function createFrame(id: string, mode: FrameMode, preset?: Shape, words?: string): FrameDraft {
+  const shape = preset ?? shapes[0];
+  const nodes: ContentNode[] = [
+    { id: id + "-svg", type: "svg", preset: shape.id, path: shape.svg, scale: 1 },
+    { id: id + "-text", type: "text", role: "body", text: mode === "text" ? words ?? "HELLO" : "HELLO", align: "center", wrap: true },
+    { id: id + "-caption", type: "text", role: "caption", text: mode === "composed" ? words ?? shape.name : shape.name, align: "center", wrap: true },
+  ];
+  return changeMode({ id, mode, nodes, parked: [], color: preset?.color ?? "#a9c8ff", label: "", nodeGap: 2 }, mode);
 }
 
-export function createFrame(id: string, mode: FrameMode): FrameDraft {
-  return { id, mode, shape: shapes[0], text: "HELLO", caption: shapes[0].name };
-}
+interface StarterExample { id: StarterId; typeLabel: string; title: string; frames: readonly FrameDraft[] }
 
 export const defaultExample: StarterExample = {
-  id: "composed",
-  typeLabel: "Image + text",
-  title: "Project switcher",
-  frames: ["STUDIO", "ATLAS", "TOOLKIT"].map((caption, index) => {
-    const shape = shapes[index];
-    return { ...createFrame(`project-${shape.id}`, "composed"), shape, caption };
-  }),
+  id: "composed", typeLabel: "Image + text", title: "Project switcher",
+  frames: ["STUDIO", "ATLAS", "TOOLKIT"].map((caption, index) =>
+    createFrame("project-" + shapes[index].id, "composed", shapes[index], caption)),
 };
 
 export const starterExamples: readonly StarterExample[] = [
-  {
-    id: "text",
-    typeLabel: "Text",
-    title: "Portfolio headline",
-    frames: ["DESIGNER", "DEVELOPER", "MAKER"].map((text) => ({
-      ...createFrame(`headline-${text.toLowerCase()}`, "text"),
-      text,
-    })),
-  },
-  {
-    id: "image",
-    typeLabel: "Image",
-    title: "From code to cloud",
-    frames: pipelineShapes.map((shape) => ({
-      ...createFrame(`pipeline-${shape.id}`, "svg"),
-      shape,
-    })),
-  },
+  { id: "text", typeLabel: "Text", title: "Portfolio headline",
+    frames: ["DESIGNER", "DEVELOPER", "MAKER"].map(text => createFrame("headline-" + text.toLowerCase(), "text", shapes[0], text)) },
+  { id: "image", typeLabel: "Image", title: "From code to cloud",
+    frames: pipelineShapes.map(shape => createFrame("pipeline-" + shape.id, "svg", shape)) },
   defaultExample,
 ];
 
-export const characterHint = "A–Z, 0–9, spaces, . - /";
-
-export function frameName(draft: FrameDraft): string {
-  if (draft.mode === "svg") return draft.shape.title;
-  if (draft.mode === "text") return draft.text.trim() || "Untitled text";
-  return draft.caption.trim() || "Untitled caption";
+export function frameName(frame: FrameDraft): string {
+  const text = frame.nodes.find(node => node.type === "text");
+  if (text) return text.text.trim().replace(/\s+/g, " ") || (text.role === "body" ? "Untitled text" : "Untitled caption");
+  return imageName(frame);
 }
 
-export function draftError(draft: FrameDraft): string {
-  if (draft.mode === "svg") return "";
-  const text = draft.mode === "text" ? draft.text.trim() : draft.caption.trim();
-  if (!text) return draft.mode === "text" ? "Enter text." : "Enter a caption.";
-  return /^[a-z0-9 .\-/]+$/i.test(text) ? "" : "Remove unsupported characters.";
+function imageName(frame: FrameDraft) {
+  const image = frame.nodes.find(node => node.type === "svg");
+  return playgroundShapes.find(shape => shape.id === image?.preset)?.title ?? "Custom image";
 }
 
-const columns = 52;
-const rows = 20;
-const blank = " ".repeat(columns);
+interface PreparedArtwork {
+  frame: GlyphFrame;
+  lines: readonly string[];
+}
 
-function sceneFor({ mode, shape, text, caption }: FrameDraft): Scene {
-  const nodes: Scene["nodes"][number][] = [];
-  if (mode !== "text") nodes.push({ type: "svg", path: shape.svg });
-  if (mode !== "svg") {
-    nodes.push({
-      type: "text",
-      text: (mode === "text" ? text : caption).trim(),
-      align: "center",
-      wrap: true,
-      unsupported: "error",
-    });
+type Prepared = PreparedArtwork | { error: Diagnostic };
+
+function preparePlaygroundFrame(draft: FrameDraft, columns: number): Prepared {
+  const textNodes = draft.nodes.filter(node => node.type === "text");
+  for (const node of textNodes) {
+    if (!node.text.trim() && !draft.label.trim()) {
+      return { error: { field: "text", message: node.role === "body" ? "Enter text or an accessible label." : "Enter a caption or an accessible label." } };
+    }
+    if (/[^a-z0-9 .\-/\n\r]/i.test(node.text)) {
+      return { error: { field: "text", message: "Remove unsupported characters. Use A–Z, 0–9, spaces, . - / or line breaks." } };
+    }
   }
-  const label = mode === "text" ? text.trim() : shape.title;
-  return {
-    label: mode === "composed" ? `${label}: ${caption.trim()}` : label,
-    color: mode === "text" ? "#a8c2ff" : shape.color,
-    nodes,
-  };
+  const name = frameName(draft);
+  const label = draft.label.trim() || (draft.mode === "composed" ? imageName(draft) + ": " + name : name);
+  try {
+    const [frame] = prepareFrames([{ label, color: draft.color, nodes: draft.nodes.map(node =>
+      node.type === "text" ? { ...node, unsupported: "error" } : node) }], { columns, gap: draft.nodeGap });
+    const lines = frame.ascii.split("\n");
+    // Remove only outer sampler padding. Intentional blank text lines and node gaps are content.
+    let first = 0;
+    let last = lines.length - 1;
+    if (draft.nodes[0]?.type === "svg") {
+      while (first < last && !lines[first].trim()) first++;
+    }
+    if (draft.nodes.at(-1)?.type === "svg") {
+      while (first < last && !lines[last].trim()) last--;
+    }
+    return { frame, lines: lines.slice(first, last + 1) };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Frame preparation failed.";
+    return { error: { message, field: /svg|path/i.test(message) ? "path" : "text" } };
+  }
 }
 
-/** Prepare one frame independently and center its artwork in the shared preview grid. */
-export function preparePlaygroundFrame(draft: FrameDraft): { frame: GlyphFrame } | { error: string } {
-  const error = draftError(draft);
-  if (error) return { error };
+function centerFrame({ frame, lines }: PreparedArtwork, blank: string, rows: number): GlyphFrame {
+  const pad = rows - lines.length;
+  const top = (blank + "\n").repeat(Math.floor(pad / 2));
+  const bottom = ("\n" + blank).repeat(Math.ceil(pad / 2));
+  return { ...frame, ascii: top + lines.join("\n") + bottom };
+}
 
-  const [frame] = prepareFrames([sceneFor(draft)], { columns });
-  const lines = frame.ascii.split("\n");
-  const first = lines.findIndex((line) => line.trim());
-  const last = lines.findLastIndex((line) => line.trim());
-  const artwork = first === -1 ? [] : lines.slice(first, last + 1);
-  if (artwork.length > rows) {
-    return { error: draft.mode === "composed" ? "Shorten the caption to fit." : "Shorten the text to fit." };
+export interface Artwork { id: string; frame: GlyphFrame }
+
+export interface PreviewCache {
+  columns: number;
+  items: WeakMap<FrameDraft, Prepared>;
+  accepted: Map<string, PreparedArtwork>;
+}
+
+export function prepareSequence(drafts: readonly FrameDraft[], { columns, rows }: Pick<Settings, "columns" | "rows">, cache: PreviewCache) {
+  if (cache.columns !== columns) {
+    cache.columns = columns;
+    cache.items = new WeakMap();
   }
-
-  const empty = rows - artwork.length;
-  const above = Math.floor(empty / 2);
-  const ascii = [...Array<string>(above).fill(blank), ...artwork, ...Array<string>(empty - above).fill(blank)].join("\n");
-  return { frame: { ...frame, ascii } };
+  const errors = new Map<string, Diagnostic>();
+  const visible: { id: string; artwork: PreparedArtwork }[] = [];
+  const nextAccepted = new Map<string, PreparedArtwork>();
+  let height = rows === "auto" ? 1 : rows;
+  for (const draft of drafts) {
+    let prepared = cache.items.get(draft);
+    if (!prepared) {
+      prepared = preparePlaygroundFrame(draft, columns);
+      cache.items.set(draft, prepared);
+    }
+    let artwork: PreparedArtwork | undefined;
+    if ("error" in prepared) {
+      errors.set(draft.id, prepared.error);
+    } else if (rows !== "auto" && prepared.lines.length > rows) {
+      errors.set(draft.id, { message: `Frame needs ${prepared.lines.length} rows. Increase grid height or shorten the content.` });
+    } else {
+      artwork = prepared;
+    }
+    const accepted = artwork ?? cache.accepted.get(draft.id);
+    if (accepted) {
+      nextAccepted.set(draft.id, accepted);
+      const { lines } = accepted;
+      if (lines[0].length === columns && (rows === "auto" || lines.length <= rows)) {
+        visible.push({ id: draft.id, artwork: accepted });
+        height = Math.max(height, lines.length);
+      }
+    }
+  }
+  cache.accepted = nextAccepted;
+  const blank = " ".repeat(columns);
+  const art = visible.map(({ id, artwork }) => ({ id, frame: centerFrame(artwork, blank, height) }));
+  return { errors, art };
 }

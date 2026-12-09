@@ -1,4 +1,5 @@
 @import "../../dist/styles.css";
+@import "../components/playground/playground.css";
 
 :root {
   --bg: #1b1f29;
@@ -64,7 +65,7 @@ button:focus-visible,
   outline-offset: 2px;
 }
 /* Inputs use their component focus treatment instead of a second outer outline. */
-:focus-visible:not(input):not(textarea):not(select):not(button):not(.button):not([role="button"]) {
+:where(:focus-visible:not(input):not(textarea):not(select):not(button):not(.button):not([role="button"])) {
   outline: 2px solid var(--accent);
 }
 button:focus-visible,
@@ -515,7 +516,6 @@ pre {
 .glyph-renderer {
   --nanodes-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --nanodes-font-size: 1rem;
-  --nanodes-branding-hover: var(--mantine-color-nanodes-light-hover);
   min-width: 0;
 }
 .glyph-surface {
@@ -555,167 +555,10 @@ pre {
 .glyph-hero .nanodes-image {
   contain: layout;
 }
-.playground {
-  --playground-selected-bg: #303c55;
-  display: grid;
-  gap: 20px;
-}
-.playground-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 32%);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.playground-timeline {
-  grid-column: 1 / -1;
-  min-width: 0;
-  border-bottom: 1px solid var(--line);
-}
-.playground-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-.playground-timeline {
-  padding: 0 12px;
-  background: var(--surface);
-  border-start-start-radius: 11px;
-  border-start-end-radius: 11px;
-}
-.playground-main {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 12px;
-  min-width: 0;
-  padding: 12px 16px 16px;
-}
-.playground-main .glyph-renderer {
-  --nanodes-font-size: 0.75rem;
-  display: grid;
-}
-.playground-main .glyph-surface {
-  min-height: clamp(18rem, 44svh, 21rem);
-  padding: 0;
-}
-.playground-main .glyph-host {
-  height: 100%;
-}
-.playground-main .glyph-host .nanodes-image {
-  height: 100%;
-  min-height: 0;
-  padding: 0 0 32px;
-}
-.playground-actions {
-  text-align: center;
-}
-.playground-transport {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-.playground-transport > button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.playground-play {
-  width: 52px;
-}
-.playground-status {
-  min-height: 1rem;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1rem;
-}
-.playground-status [role="status"]:not(:empty) {
-  color: #ffb7bc;
-}
-.playground-form {
-  min-width: 0;
-  padding: 16px;
-  border-left: 1px solid var(--line);
-  border-end-end-radius: 11px;
-  background: color-mix(in srgb, var(--surface) 45%, var(--bg));
-}
-.playground-field {
-  display: grid;
-  gap: 12px;
-}
-.playground-frame-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 36px;
-}
-.playground-frame-heading h3 {
-  font-size: 16px;
-}
-.playground-field .mantine-InputWrapper-description {
-  margin-top: 4px;
-}
-.playground-playback {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 12px;
-  padding-top: 12px;
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.playground-empty {
-  color: var(--muted);
-  font-size: 14px;
-  text-align: center;
-}
-.playground-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
-  gap: 8px;
-  margin-top: 16px;
-}
 .preview-error {
   color: #ffb7bc;
   font-size: 14px;
   padding: 24px;
-}
-
-@media (width > 600px) {
-  #playground {
-    --playground-inset: clamp(16px, 18svh - 4.75rem, 3.5rem);
-    min-block-size: 0;
-    padding-block: var(--playground-inset);
-  }
-
-  .playground {
-    /* Let the editor use the viewport while keeping room for errors and added controls. */
-    min-block-size: min(44rem, calc(100svh - 2 * var(--playground-inset)));
-    grid-template-rows: auto 1fr;
-  }
-
-  .playground-layout {
-    grid-template-rows: auto 1fr;
-  }
-
-  .playground-main .glyph-renderer {
-    --nanodes-font-size: clamp(0.75rem, 2.1svh, 1.125rem);
-  }
-
-  .playground-form {
-    display: grid;
-    grid-template-rows: 1fr auto;
-    padding: clamp(16px, 3svh, 24px);
-  }
-
-  .playground-field {
-    align-content: start;
-    gap: clamp(12px, 2.3svh, 20px);
-  }
 }
 
 @media (max-width: 1100px) {
@@ -888,53 +731,6 @@ pre {
   .section-heading .text-link {
     min-height: 32px;
   }
-  .playground-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .playground-main {
-    gap: 8px;
-    padding: 8px 12px 12px;
-  }
-  .playground-main .glyph-renderer {
-    --nanodes-font-size: clamp(0.44rem, 2.2vw, 0.62rem);
-  }
-  .playground-main .glyph-surface {
-    min-height: clamp(11rem, 56vw, 15rem);
-  }
-  .playground-actions {
-    display: grid;
-    grid-template-columns: auto minmax(0, 8rem);
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    text-align: start;
-  }
-  .playground-status {
-    margin-top: 0;
-    text-wrap: balance;
-  }
-  .playground-form {
-    padding: 12px;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    border-end-start-radius: 11px;
-  }
-  .playground-field {
-    gap: 10px;
-  }
-  .playground-field .demo-control {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    align-items: center;
-    column-gap: 8px;
-  }
-  .playground-field .demo-control > .mantine-InputWrapper-label {
-    margin: 0;
-  }
-  .playground-field .mantine-InputWrapper-description,
-  .playground-field .mantine-InputWrapper-error {
-    grid-column: 2;
-  }
   .glyph-surface {
     min-height: 270px;
     padding-inline: 18px;
@@ -1014,158 +810,5 @@ pre {
 @media (max-width: 380px) {
   .navigation nav a:last-child {
     display: none;
-  }
-}
-/* Mantine supplies behavior and component geometry; these tokens match the landing page. */
-.demo-control .mantine-InputWrapper-label {
-  font-size: 13px;
-  line-height: 20px;
-  margin-bottom: 4px;
-  font-weight: 500;
-  color: #d8dfed;
-}
-.demo-control .mantine-Input-input {
-  min-height: 44px;
-  border-radius: 8px;
-  background: #161b25;
-  border-color: #3c4556;
-  color: #e1e6f1;
-  font-size: 14px;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s,
-    box-shadow 0.15s;
-}
-.demo-control .mantine-Input-input:hover {
-  border-color: #63718a;
-}
-.demo-control .mantine-Input-input:focus {
-  outline: none;
-  border-color: #91ace8;
-  box-shadow: 0 0 0 3px rgb(168 194 255 / 10%);
-}
-.demo-control .mantine-Input-input[data-error] {
-  border-color: var(--mantine-color-error);
-}
-.demo-control .mantine-Input-input[data-error]:focus {
-  box-shadow: 0 0 0 3px rgb(250 82 82 / 12%);
-}
-.demo-chevron {
-  color: #a5b2ca;
-  transition: transform 0.15s;
-}
-.demo-control:has(input[aria-expanded="true"]) .demo-chevron {
-  transform: rotate(180deg);
-}
-.demo-modes {
-  --sc-color: var(--playground-selected-bg);
-  --sc-padding: 3px;
-  background: #151923;
-  border: 1px solid #343e50;
-  border-radius: 8px;
-}
-.demo-modes .mantine-SegmentedControl-label {
-  outline: none;
-  display: grid;
-  min-height: 36px;
-  place-items: center;
-  font-size: 13px;
-  padding: 6px 8px;
-}
-.demo-mode-label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-@media (max-width: 1100px) {
-  .demo-mode-text {
-    display: none;
-  }
-}
-.demo-cycle-control {
-  margin-top: 0;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-.demo-cycle-control .mantine-Switch-body {
-  width: 100%;
-  justify-content: space-between;
-  align-items: center;
-}
-.demo-cycle-control .mantine-Switch-labelWrapper {
-  padding-left: 0;
-  padding-right: 8px;
-}
-.demo-cycle-control .mantine-Switch-label {
-  font-size: 14px;
-  color: #d8dfed;
-}
-.demo-cycle-control .mantine-Switch-track {
-  cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgb(185 203 238 / 14%);
-  transition:
-    background-color 0.18s,
-    box-shadow 0.18s;
-}
-.demo-cycle-control .mantine-Switch-thumb {
-  color: #354c79;
-  background: #f0f4fc;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
-  transition: inset-inline-start 0.18s cubic-bezier(0.2, 0, 0, 1);
-}
-.demo-cycle-control
-  .mantine-Switch-input:focus-visible
-  + .mantine-Switch-track {
-  outline: none;
-  box-shadow: 0 0 0 3px rgb(168 194 255 / 22%);
-}
-@media (hover: hover) {
-  .demo-cycle-control
-    .mantine-Switch-input:not(:disabled)
-    + .mantine-Switch-track:hover {
-    box-shadow: inset 0 0 0 1px rgb(185 203 238 / 35%);
-  }
-}
-.demo-cycle-control .mantine-Switch-input:disabled + .mantine-Switch-track {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-.demo-dropdown {
-  background: #202632;
-  border: 1px solid #3d485c;
-  border-radius: 10px;
-  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 50%);
-}
-.demo-option {
-  min-height: 40px;
-  padding: 10px 12px;
-  border-radius: 5px;
-  font-size: 14px;
-  line-height: 20px;
-  color: #c9d2e2;
-}
-.demo-option + .demo-option {
-  margin-top: 4px;
-}
-.demo-option[data-checked] {
-  background: rgb(168 194 255 / 8%);
-  color: #e2ebff;
-}
-.demo-option[data-combobox-selected] {
-  background: rgb(168 194 255 / 14%);
-  color: #f2f5fc;
-}
-.demo-option svg {
-  color: var(--accent);
-  opacity: 1;
-}
-@media (max-width: 600px) {
-  .demo-modes .mantine-SegmentedControl-label {
-    padding-inline: 4px;
-  }
-  .demo-control .mantine-Input-input {
-    font-size: 16px;
   }
 }

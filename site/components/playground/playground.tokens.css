@@ -1,0 +1,28 @@
+.playground, .pg-popup {
+  --pg-bg-canvas: #161b23;
+  --pg-surface-1: #1d232d;
+  --pg-surface-2: #272e3a;
+  --pg-surface-hover: #303a49;
+  --pg-surface-active: #35445a;
+  --pg-border-subtle: #39414f;
+  --pg-border-strong: #536177;
+  --pg-border-focus: #98b7e4;
+  --pg-text-primary: #ecf0f7;
+  --pg-text-secondary: #c2cbda;
+  --pg-text-muted: #9aa7ba;
+  --pg-accent: #a9c8ff;
+  --pg-danger: #ffacaa;
+  --pg-gap: 8px;
+  --pg-control: 32px;
+  --pg-compact: 28px;
+  --pg-radius: 6px;
+  --pg-key-surface: #2a323e;
+  --pg-selected-edge: #50637e;
+  --pg-motion: 120ms ease-out;
+  --pg-mono: var(--font-mono);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playground, .pg-popup { --pg-motion: 0s; }
+}

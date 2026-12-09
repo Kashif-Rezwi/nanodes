@@ -1,0 +1,89 @@
+import { createFrame, frameModes, starterExamples } from "@/lib/playground";
+import { controlRegistry, type Binding, type Control, type Section } from "@/lib/playground/controlRegistry";
+import { defaults, type Diagnostic, type EditorState, type FrameDraft, type UpdateStrategy } from "@/lib/playground/types";
+import { FrameTypeIcon } from "./FrameTypeIcon";
+import { CodeField, SelectField, TextField } from "./primitives/Fields";
+import { ColorSwatchPicker } from "./primitives/ColorSwatchPicker";
+import { InspectorSection } from "./primitives/InspectorSection";
+import { ScrubberSlider } from "./primitives/ScrubberSlider";
+import { SegmentedControl } from "./primitives/SegmentedControl";
+import { ToggleRow } from "./primitives/ToggleRow";
+
+type Change = (state: EditorState, strategy: UpdateStrategy) => void;
+interface FieldContext {
+  state: EditorState;
+  frame?: FrameDraft;
+  diagnostic?: Diagnostic;
+  onChange: Change;
+}
+
+function renderModeIcon(value: string) {
+  const mode = frameModes.find(option => option.value === value);
+  return mode && <FrameTypeIcon mode={mode.value} />;
+}
+
+function RegistryField({ control, state, frame, diagnostic, onChange }: FieldContext & { control: Control }) {
+  const field = {
+    id: "pg-" + control.id, label: control.id === "text" && frame?.mode === "composed" ? "Caption" : control.label,
+    hint: control.hint, error: diagnostic?.field === control.id ? diagnostic.message : undefined,
+  };
+  function bind<T>(binding: Binding<T>) {
+    const value = binding.read(state, frame);
+    return {
+      value,
+      onChange(next: T) {
+        if (next !== value) onChange(binding.write(state, frame, next), control.updateStrategy);
+      },
+    };
+  }
+  switch (control.controlType) {
+    case "segmented": return <SegmentedControl {...field} {...bind(control)} options={control.options}
+      renderIcon={control.id === "mode" ? renderModeIcon : undefined} />;
+    case "select": return <SelectField {...field} {...bind(control)} options={control.options} />;
+    case "slider": return <ScrubberSlider {...field} {...bind(control)} range={control} />;
+    case "color": return <ColorSwatchPicker {...field} {...bind(control)} />;
+    case "toggle": return <ToggleRow {...field} {...bind(control)} />;
+    case "path": return <CodeField {...field} {...bind(control)} path />;
+    case "text": return control.multiline ? <CodeField {...field} {...bind(control)} /> : <TextField {...field} {...bind(control)} />;
+  }
+}
+
+type InspectorPanel = Section | "advanced";
+
+const sections: { id: InspectorPanel; title: string }[] = [
+  { id: "frame", title: "Frame" },
+  { id: "animation", title: "Animation" },
+  { id: "appearance", title: "Appearance" },
+  { id: "advanced", title: "Advanced" },
+];
+
+export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
+  expanded: Record<InspectorPanel, boolean>; onToggle: (section: InspectorPanel) => void;
+}) {
+  const { state, frame, diagnostic } = context;
+  const starter = starterExamples.find(example => example.id === state.activeId);
+  const original = starter?.frames.find(item => item.id === frame?.id) ?? (frame && createFrame(frame.id, frame.mode));
+  const baseline = { ...state, settings: defaults };
+  const visibleControls = controlRegistry.filter(control => (control.section !== "frame" || frame) &&
+    (!control.visibleWhen || control.visibleWhen(state, frame)));
+  const frameNumber = state.drafts.findIndex(item => item.id === frame?.id) + 1;
+
+  return <aside className="playground-form" aria-label="Inspector">
+    {sections.map(({ id, title }) => {
+      const controls = visibleControls.filter(control => id === "advanced"
+        ? control.tier === "advanced"
+        : control.tier === "core" && control.section === id);
+      const modified = controls.some(c => c.read(state, frame) !== c.read(baseline, original));
+      return <InspectorSection key={id} title={title} open={expanded[id]} onToggle={() => onToggle(id)}
+        detail={id === "frame" && frame ? String(frameNumber).padStart(2, "0") + " / " + String(state.drafts.length).padStart(2, "0") : undefined}
+        modified={modified}>
+        {controls.map(control => <RegistryField
+          key={control.section === "frame" ? frame?.id + "-" + control.id : control.id}
+          control={control} {...context} />)}
+        {id === "frame" && !frame && <small className="playground-empty">Add a frame to edit its content.</small>}
+        {id === "frame" && diagnostic && !controls.some(c => c.id === diagnostic.field) &&
+          <small className="pg-error" role="status">{diagnostic.message}</small>}
+      </InspectorSection>;
+    })}
+  </aside>;
+}

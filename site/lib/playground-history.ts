@@ -1,45 +1,49 @@
-import type { FrameDraft, StarterId } from "./playground";
+import type { EditorState, UpdateStrategy } from "./playground/types";
 
-export interface EditorState {
-  drafts: readonly FrameDraft[];
-  selectedId: string | null;
-  activeId: StarterId;
-}
+interface Entry { state: EditorState; strategy: UpdateStrategy }
 
-export interface EditorHistory {
-  past: readonly EditorState[];
+interface EditorHistory {
+  past: readonly Entry[];
   present: EditorState;
-  future: readonly EditorState[];
+  future: readonly Entry[];
+  // Only preparation / mount edits invalidate the display, including on undo and redo.
+  mountRevision: number;
 }
 
 type EditorAction =
   | { type: "select"; id: string | null }
-  | { type: "change"; value: EditorState }
+  | { type: "change"; value: EditorState; strategy: UpdateStrategy }
   | { type: "undo" | "redo" };
 
-export function editorHistoryReducer(state: EditorHistory, action: EditorAction): EditorHistory {
-  switch (action.type) {
-    case "select":
-      return { ...state, present: { ...state.present, selectedId: action.id } };
-    case "change":
-      return { past: [...state.past, state.present], present: action.value, future: [] };
-    case "undo": {
-      const previous = state.past.at(-1);
-      if (!previous) return state;
-      return {
-        past: state.past.slice(0, -1),
-        present: previous,
-        future: [state.present, ...state.future],
-      };
-    }
-    case "redo": {
-      const next = state.future[0];
-      if (!next) return state;
-      return {
-        past: [...state.past, state.present],
-        present: next,
-        future: state.future.slice(1),
-      };
-    }
+type HistoryShortcut = Pick<KeyboardEvent, "key" | "altKey" | "metaKey" | "ctrlKey" | "shiftKey">;
+
+export function historyCommand(event: HistoryShortcut): "undo" | "redo" | undefined {
+  if (event.altKey || !(event.metaKey || event.ctrlKey)) return;
+  const key = event.key.toLowerCase();
+  if (key === "z") return event.shiftKey ? "redo" : "undo";
+  if (key === "y" && event.ctrlKey && !event.shiftKey) return "redo";
+}
+
+export function editorHistoryReducer(history: EditorHistory, action: EditorAction): EditorHistory {
+  const { present, past, future, mountRevision } = history;
+  if (action.type === "select") {
+    return present.selectedId === action.id ? history : { ...history, present: { ...present, selectedId: action.id } };
   }
+  if (action.type === "change") {
+    if (present === action.value) return history;
+    return {
+      past: [...past, { state: present, strategy: action.strategy }], present: action.value, future: [],
+      mountRevision: mountRevision + Number(action.strategy === "remount"),
+    };
+  }
+  const undo = action.type === "undo";
+  const entry = undo ? past.at(-1) : future[0];
+  if (!entry) return history;
+  const inverse = { state: present, strategy: entry.strategy };
+  return {
+    present: entry.state,
+    past: undo ? past.slice(0, -1) : [...past, inverse],
+    future: undo ? [inverse, ...future] : future.slice(1),
+    mountRevision: mountRevision + Number(entry.strategy === "remount"),
+  };
 }

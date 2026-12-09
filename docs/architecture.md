@@ -29,7 +29,7 @@ The text and image helpers preserve the original presets through shared preparat
 
 The controller snapshots frames/options and owns only the DOM it creates inside the host. `destroy` removes owned DOM and scheduled work, listeners, and observers, and is safe to repeat. Framework lifecycle recipes are in the [integration guide](integrations.md).
 
-The display root holds the glyph control and, by default, a sibling attribution link. Glyph events stay on the control and the badge uses native link activation. The badge embeds the site's block-letter N path and uses the distributed stylesheet for its placement, label, and focus treatment.
+The display root holds the glyph control and, by default, a sibling attribution link. Glyph events stay on the control and the badge uses native link activation. The badge embeds the site's block-letter N path. The distributed stylesheet owns its inset, padding, and hover and focus states.
 
 Manual pause persists across events, while an active visible transition may finish. With default options, hover/focus hold autoplay and hidden/offscreen displays settle and suspend work. Reduced motion settles transitions and disables autoplay; resuming autoplay waits a fresh interval. Transition changes preserve selection, and interruptions start from the visible frame. Accessible labels describe content while shimmer characters remain hidden from assistive technology. Hosts supply layout and scoped styling variables.
 
@@ -39,9 +39,10 @@ The independent `site/` Next.js App Router app is statically exported. React, Ma
 
 - `site/app/` contains landing content, global styles, metadata, icons, social image, robots, and sitemap routes.
 - The hero in `site/components/glyph-display.tsx` mounts a cached preset sequence and advances on visitor input. The playground in `site/components/playground.tsx` owns an ordered list of drafts with stable IDs and a shared frame inspector.
-- `site/lib/playground-history.ts` keeps frame snapshots and selection for keyboard undo/redo. Selecting a frame updates the current selection, and changing a frame records a snapshot and clears redo history.
-- `site/lib/playground.ts` defines starter sequences and prepares each draft independently. It centers the artwork on a common grid for a bounded preview. Independent preparation keeps valid frames available while a different draft has an error.
-- `site/components/use-playground-preview.ts` mounts accepted frames through the library and schedules each preview step through `show(index)`. The website owns frame dwell and playback position independently of the selected draft.
+- [Editor types](../site/lib/playground/types.ts) hold ordered content nodes with stable IDs. Changing mode parks inactive nodes so each mode retains its content. [History](../site/lib/playground-history.ts) records frame and settings edits along with their update strategy. Navigation updates selection without adding an undo entry.
+- [The registry](../site/lib/playground/controlRegistry.ts) binds each control to a typed value, visibility rule, inspector section, tier, and update strategy. [The inspector](../site/components/playground/Inspector.tsx) renders matching descriptors through the shared primitives.
+- [Frame preparation](../site/lib/playground.ts) validates each draft independently, caches its artwork and centers accepted frames on a common grid. An invalid draft may reuse its last successful artwork when it fits the current dimensions.
+- [The display bridge](../site/components/playground/useNanodesDisplay.ts) applies color, size, and glow to the host and debounces preparation and mount edits by 80 ms. The website owns the playback clock and calls `show(index)` for each step. Glyph input, timed advances and transport share the editor selection. Hover, focus, document visibility, intersection and motion preferences suspend the clock.
 - The static wordmark uses pure text preparation; the social card renders those rows as vectors. The favicon and inline mark share the block-letter N.
 - Geometric samples live in `site/lib/content.ts` and the playground model. Portfolio technology-brand paths stay with the consumer, which supplies and licenses its own assets.
 - A TypeScript alias resolves `nanodes` to local `dist/`. Library compilation precedes website start/check/build. The website is the only playground and stays outside the npm package.

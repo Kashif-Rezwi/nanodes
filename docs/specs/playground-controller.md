@@ -1,6 +1,6 @@
 # Playground controller
 
-**Status** — Scope agreed. Implementation and runtime verification are pending.
+**Status** — The registry-driven inspector ships the core controls and advanced settings below. The ordered multi-node editing UI remains a v2 follow-up.
 
 ## Goal and scope
 
@@ -8,46 +8,50 @@ Help visitors explore Nanodes with their own content, colors, layout, and animat
 
 This phase includes the agreed must-have and advanced capabilities below. Preserve the existing frame types, three starters, add/remove/select actions, single-line frame tabs, keyboard undo/redo, transition selector, Loop, and three-button transport. Keep library behavior and zero runtime dependencies unchanged.
 
-Font selection, separate glow colors, badge theme/hover styling, automatic-start and pause-policy toggles, helper layout presets, and unsupported-character-policy controls are outside this phase. Exports, new effects, and raster input remain in the [v2 roadmap](v2-phase.md).
+Font selection, separate glow colors, badge theme/hover styling, pause-policy toggles, helper layout presets, and unsupported-character-policy controls are outside this phase. Exports, new effects, and raster input remain in the [v2 roadmap](v2-phase.md).
 
 ## Controls and placement
 
-Use three accordion sections in the right panel: **Frame**, **Animation**, and **Appearance**. Only Frame opens initially; Animation, Appearance, and all advanced subsections start collapsed. Nest advanced controls inside their relevant section, and show only fields applicable to the selected content. Keep the preview and Previous / Play-Pause / Next controls on the left. Expanded settings scroll within the panel on laptops; phones use normal page scrolling.
+The right panel has four sections named **Frame**, **Animation**, **Appearance**, and **Advanced**. Only Frame opens initially. Advanced brings together secondary settings and shows controls applicable to the selected content. The preview sits on the left, with the transport dock inside the canvas. Expanded settings scroll within the panel on laptops, and phones use normal page scrolling.
 
 ### Frame
 
 - **Text and captions** — Multiline input and left/center/right alignment. Support uppercase block letters A–Z, numbers, spaces, period, hyphen, slash, and line breaks; normalize lowercase.
 - **SVG source and scale** — Keep presets and add custom filled SVG path data. Use the sampler's 0–24 coordinate space and 12-row silhouette raster. Scale must be positive and finite, with a default of 1; enlarging can crop within that raster.
-- **Frame color** — Accept a valid CSS color and apply it to all content in that frame.
-- **Advanced: spacing and wrapping** — Letter spacing, line gap, wrapping, and the gap between content nodes. Alignment and text spacing apply to each text node; content gap is shared between nodes within each frame.
-- **Advanced: content nodes** — Add, remove, and arrange multiple text/SVG nodes within a frame. Keep the simple Text, Image, and Image + text choices convenient and preserve their draft content when switching types.
-- **Advanced: grid** — Shared width and Auto or explicit height. Auto fits the tallest prepared frame; all mounted frames share one rectangular grid.
-- **Advanced: accessible label** — Generate a meaningful label with an editable, nonempty override. Allow blank artwork when it has a meaningful label.
+- **Frame color** — Choose a swatch, enter six hex digits, or use the native color picker. Apply the color to all content in the frame.
+- **Content nodes** — Store ordered text/SVG nodes with stable IDs and retain alternate content when switching modes. Adding, removing, and reordering individual nodes is planned for v2.
 
 ### Animation
 
-- **Transition** — Keep Shimmer and Instant.
+- **Transition** — Offer Shimmer and None.
 - **Animation duration** — Transition time in milliseconds; 0 produces an immediate change.
 - **Frame interval** — Time between automatic advances in milliseconds, including transition time.
 - **Click glyph to advance** — Enable click, tap, Enter, and Space through the same navigation action as Next.
 - **Loop** — Keep the existing editor policy for repeating or finishing a sequence.
 
-Use separate numeric duration and interval fields with clear units. Accept finite values within the package bounds: duration 0–2147483647 ms; interval 1–2147483647 ms. Explain that duration longer than interval can cause interrupted transitions, and preserve both values.
+Use separate sliders and numeric readouts for duration (0–1200 ms) and interval (500–8000 ms). Preserve both values when duration exceeds the interval. A new frame can interrupt the current transition.
 
 ### Appearance
 
 - **Display style** — Image or Text visual treatment, independently of frame content type.
 - **Glyph size** — Responsive font-size cap through `--nanodes-font-size`.
 - **Glyph glow** — Radius through `--nanodes-glow-radius`. The image treatment also has a separate ambient glow; zero radius changes the glyph shadow only.
-- **Advanced: branding** — Toggle the attribution badge, enabled by default. Disabling it removes its link/tab stop without changing layout.
+
+### Advanced
+
+- **Spacing and wrapping** — Letter spacing, line gap, wrapping, and the gap between content nodes. Alignment and text spacing apply to each text node; content gap is shared between nodes within each frame.
+- **Grid** — Shared width and Auto or explicit height. Auto fits the tallest prepared frame; all mounted frames share one rectangular grid.
+- **Accessible label** — Generate a meaningful label with an editable, nonempty override. Allow blank artwork when it has a meaningful label.
+- **Autoplay** — Starts playback when enabled and requests playback after subsequent starter loads.
+- **Branding** — Toggle the attribution badge, enabled by default. Disabling it removes its link/tab stop without changing layout.
 
 ## Defaults and automatic behavior
 
 Keep package defaults distinct from the editor's starting design. The [public types](../../src/types.ts), [frame preparation](../../src/frames.ts), [text preparation](../../src/text.ts), [display defaults](../../src/display-options.ts), and [stylesheet](../../src/styles.css) are the implementation references.
 
-- Preserve the three starters, their content/colors, initial Image + text selection, and centered 52 × 20 layout. Seed text alignment as Center and wrapping as On. New SVG nodes use scale 1. Keep current responsive glyph sizing and glow initially.
-- Use 320 ms duration and propose 3400 ms interval for new sessions, matching package timing defaults. This deliberately replaces the editor's current fixed 900 ms interval. Shimmer stays selected initially.
-- Keep playback manually started and Loop off. Click glyph to advance starts on; Image display style and branding remain enabled. The mounted package normally enables autoplay, while the editor owns its playback scheduler.
+- Preserve the three starters, their content/colors, initial Image + text selection, and centered 52 × 20 layout. Seed text alignment as Center and wrapping as On. New SVG nodes use scale 1. Start with an 18 px glyph-size cap and 12 px glyph glow. Fit the artwork to the available stage width and height.
+- Use 320 ms duration and 3400 ms interval for new sessions, matching package timing defaults. Shimmer stays selected initially.
+- Start with Loop and Autoplay off. Enabling Autoplay starts the valid sequence and requests playback after subsequent starter loads. Click glyph to advance starts on; Image display style and branding remain enabled. The mounted package normally enables autoplay, while the editor owns its playback scheduler.
 - Package preparation defaults are 38 columns, automatic height, left alignment, letter spacing 1, line gap 1, and content gap 2. Retain the editor's explicit starting layout while exposing the agreed controls. Dimensions accept integers 1–512; spacing and gaps accept 0–512. Show contextual overflow errors.
 - Keep strict unsupported-character validation fixed in the editor. Keyboard semantics, hover/focus holds, hidden-document/offscreen suspension, and reduced motion work automatically, without settings controls. Use IntersectionObserver where available with document visibility as the fallback. Reduced motion suppresses playback and makes manual changes immediate while retaining the user's animation choices.
 - Loading a starter uses the existing replacement confirmation and preserves global grid, appearance, and animation settings. Include frame/node content and all editable settings in keyboard undo/redo. Selection and transport actions create no history entries; undo/redo stops playback and restores the design and selected frame.
@@ -64,47 +68,31 @@ Keep package defaults distinct from the editor's starting design. The [public ty
 
 ## Implementation approach
 
-- **One navigation owner.** The package has no frame-change callback/index getter, and its `next()` always wraps. Keep internal `autoplay` and `advanceOnClick` off. Use a website-owned adapter on `.nanodes-glyph` to call shared navigation and manage accessible role, label, tab stop, input, and playback holds. Refresh accessible state after `show()`. Bind input directly to the glyph so badge activation stays independent.
+- **One navigation owner.** The package has no frame-change callback/index getter, and its `next()` always wraps. Keep internal `autoplay` and `advanceOnClick` off. Use a website-owned adapter on `.nanodes-glyph` to call shared navigation and manage accessible role, label, tab stop, input, and playback holds. Refresh accessible state after `show()`. Delegate input from the stable host and check the glyph target so badge activation stays independent.
 - **Update by lifecycle.** Apply size/glow through host CSS and transition through `setTransition()`. Duration, variant, and branding require a validated replacement mount. Restore the displayed stable frame ID and focus, rebind input, and destroy the old display. Stop playback on mount-setting changes. Interval and interaction changes update the editor scheduler/adapter.
 - **Prepare safely.** Use typed settings and stable frame/node IDs. Prepare frames independently, normalize to shared dimensions, and cache by content plus preparation settings. Preserve the centered starter treatment while retaining intentional whitespace. Reuse last valid output only when compatible with the current grid; one invalid frame must not hide valid peers. Debounce edits and validate paths/colors before replacing accepted output.
 - **Own cleanup.** On replacement/unmount, cancel timers and pending keyboard input, remove adapter listeners, disconnect observers, and call `destroy()`. Avoid new library APIs or dependencies for this controller work.
 
-## Ordered implementation plan
+## Implementation
 
-### Batch 1: six core controls
-
-Deliver duration, interval, glyph activation, frame color, SVG scale, and text alignment together before adding further controls.
-
-1. [ ] **Model and history** — Extend `site/lib/playground.ts` and `site/lib/playground-history.ts` with settings for these six controls. Preserve current frame IDs, type-specific drafts, and fixed grid. Verify defaults, undo/redo, independent errors, and cache invalidation.
-2. [ ] **Shared navigation** — Update `site/components/playground.tsx` and `site/components/use-playground-preview.ts` with synchronized navigation and glyph input. Verify click/tap/Enter/Space, boundaries, repeated input, invalid destinations, badge isolation, and focus.
-3. [ ] **Animation** — Add duration/interval controls and automatic playback holds in the preview hook. Verify first/final dwell, zero duration, Instant, long transitions, interruption, Loop, Pause/Resume/Replay, visibility, and reduced motion.
-4. [ ] **Frame color, SVG scale, and alignment** — Add these controls to the existing frame inspector. Extract `site/components/playground-settings.tsx` as needed. Verify preset colors, valid/invalid CSS colors, scale bounds/cropping, alignment, selection, and history without changing existing content.
-
-### Batch 2: remaining must-have controls
-
-5. [ ] **Content and appearance** — Add multiline text/captions, custom SVG paths, Image/Text display style, and glyph size/glow. Verify line breaks, path validation and recovery, both variants, CSS changes without resampling, and remount selection/focus.
-
-### Batch 3: advanced capabilities
-
-6. [ ] **Advanced settings** — Add grid width and Auto/explicit height, letter spacing, line gap, wrapping, content gap, ordered content nodes, label overrides, and branding. Introduce stable node IDs and extend configuration/history as needed. Verify auto/fixed rows, bounds, whitespace, type switching, independent errors, node ordering, label semantics, branding/tab order, and cleanup.
-
-### Completion
-
-7. [ ] **Review and document** — Refine scoped styles in `site/app/globals.css` and component styles. Add focused regression coverage, update `README.md` and `docs/architecture.md` where behavior changes, and complete the checks below. Keep current button backgrounds, selected fills, shared icons, and the requested outline treatment.
-
-Review and verify each phase before proceeding. All selected capabilities, including advanced composition, belong to completion of this feature.
+1. Keep the sequence strip above the stage, with transport docked inside its lower edge and the inspector alongside. At the existing mobile breakpoint the inspector stacks below the stage.
+2. Use [workbench tokens](../../site/components/playground/playground.tokens.css) and [shared controls](../../site/components/playground/primitives/) for geometry, keyboard behavior, readouts and focus treatments.
+3. Keep document history pure and [display lifecycle](../../site/components/playground/useNanodesDisplay.ts) in the browser. Record the update strategy with each edit so undo and redo use the same update path.
+4. Add an inspector setting by binding a descriptor in the [control registry](../../site/lib/playground/controlRegistry.ts). The renderer groups core controls by section and displays every visible advanced descriptor in the Advanced section. Preparation and mount edits share an 80 ms debounce. Appearance variables and controller updates take effect immediately.
 
 ## Acceptance and verification
 
-- [ ] Every control listed above updates accepted output; no excluded control has been added. Content, labels, colors, composition, dimensions, and styles survive history and starter changes according to the stated rules.
-- [ ] Glyph, tabs, inspector, status, and transport stay synchronized across manual/automatic navigation, Loop boundaries, invalid drafts, remounts, and history. Badge activation remains independent.
-- [ ] Timing, interruption, temporary holds, explicit pause, and reduced motion follow the playback contract. Disabled click advance and branding produce the expected semantics and tab order.
-- [ ] Review the production website in Chromium at 13-inch laptop/short-window sizes, 320px touch-emulated widths, zoom, light/dark themes, and keyboard input. Check core navigation in Firefox/WebKit. Record actual browsers and any physical-device or screen-reader checks left unperformed.
-- [ ] Repeated edits/remounts/unmounts and multiple instances have the expected DOM/badge counts without duplicate events, timers, or observers. Check representative large grids and complex paths for responsiveness.
-- [ ] Run `npm run site:check` during implementation, then `npm test` and `npm run site:build` for completion. If library/API/build scope changes, use `npm run verify` and an installed packed consumer. Follow the [verification guide](../development.md#verification).
+Run `npm run site:check` and `npm run verify` from the repository root using Node 24. The latter builds the production export. With that export in place, run the editor tests:
 
-The existing Playwright fixtures exercise the package. Controller regression checks must also load the actual production website export using the existing Playwright dependency; add only the scoped server/config needed for those checks.
+```sh
+npx playwright test -c site/tests/playwright.config.mjs
+```
 
-## Current checkpoint
+The [editor suite](../../site/tests/playground.spec.mjs) covers native glyph input, selection, shortcuts, starter replacement, invalid-frame recovery, live styling, remounts, playback holds and responsive control geometry. Pass `--browser all` to exercise installed Chromium, Firefox and WebKit engines. The fixture serves `site/out/` on loopback port 4174.
 
-The narrowed control inventory, package defaults, existing preview/history code, documentation links, and implementation order have been reviewed. Implementation starts with step 1. Runtime and browser verification remain pending; this planning update changes no package or website behavior.
+### Verification record
+
+- Node 24 passed `npm run verify`, including the two Node tests, seven package browser tests, package dry run and static website build with TypeScript checking.
+- Twelve production-editor scenarios passed in each of Chromium, Firefox and WebKit (36 runs). These include undo/redo after pointer and keyboard edits, restoring the last frame, starter replacement, per-frame recovery, mount identity for CSS edits, and synchronization during manual and automatic playback.
+- Before-and-after screenshots of the editor and its expanded Advanced panel were pixel-identical at 1440 and 320 px viewport widths.
+- Responsive checks covered 320, 768, 1024 and 1440 px widths. Reduced motion and document visibility were emulated, and offscreen suspension was exercised by scrolling the real stage out of view. Testing used desktop browser engines. Physical-device and screen-reader checks remain unperformed.

@@ -31,7 +31,7 @@ Keep the starters, editor state, and preview scheduling inside the website. The 
 
 1. [x] Define starter sequences and per-frame preparation in [the playground model](../../site/lib/playground.ts). Check that all starter frames fit the common grid.
 2. [x] Build the frame controls and connect them to the [playground editor](../../site/components/playground.tsx). Check adding beyond three frames, frame navigation, removal and undo, and preserving edits when cancelling a starter change.
-3. [x] Update [the preview hook](../../site/components/use-playground-preview.ts) to render valid drafts, track the current frame, and cancel scheduled playback on changes and cleanup. Check that Instant and reduced-motion playback give each frame time on screen.
+3. [x] Update [the preview hook](../../site/components/playground/useNanodesDisplay.ts) to render valid drafts, track the current frame, and cancel scheduled playback on changes and cleanup. Check that Instant and reduced-motion playback give each frame time on screen.
 4. [x] Update [the architecture guide](../architecture.md#website) and [README playground section](../../README.md#playground). Review the production page and record the results.
 
 ## Verification

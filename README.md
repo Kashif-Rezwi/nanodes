@@ -30,9 +30,11 @@ ES modules only; no runtime or framework peer dependencies. Use a bundler that r
 
 Open the [playground](https://nanodes.vercel.app/#playground) and choose a starter sequence for text, preset SVG shapes, or a shape with a caption. Select a frame in the strip or use the arrows below the preview to preview and edit it. Use **+** to add a frame and **×** to remove it.
 
-While focus is inside the editor, use **⌘/Ctrl + Z** to undo frame changes and **⌘/Ctrl + Shift + Z** to redo. **Ctrl + Y** also redoes. History includes adding and removing frames, changing their content or type, and loading a starter.
+While focus is inside the editor, use **⌘/Ctrl + Z** to undo frame changes and **⌘/Ctrl + Shift + Z** to redo. **Ctrl + Y** also redoes. History includes adding and removing frames, changing their content or settings, and loading a starter.
 
-Use **Play sequence** to preview from the first frame with Shimmer or Instant, and turn on **Loop** to repeat. Each frame previews independently, so you can keep editing valid frames while you fix a flagged frame.
+Use **Frame** to edit multiline text, a preset or custom SVG path, alignment, scale, and color. **Animation** controls timing and glyph activation. **Appearance** controls display style, glyph size, and glow. Open **Advanced** for grid dimensions, spacing, wrapping, the accessible label, autoplay, and branding. Enter a number in a slider’s readout for a precise value, or double-click to reset it.
+
+**Play sequence** starts at the first frame. Enable **Loop** to repeat or **Autoplay** to start when loading a starter. Clicking the glyph or activating it with Enter or Space selects the next frame. Each frame previews independently, so you can keep editing valid frames while you fix a flagged frame.
 
 ## Prepare content
 
@@ -129,7 +131,7 @@ These scheduling rules deliberately harden the portfolio's hover/hidden-tab quir
 
 ## Styling and errors
 
-Set `--nanodes-font-mono`, `--nanodes-font-size` (responsive cap), and `--nanodes-glow-radius` on the host. Static text also uses `--nanodes-accent-text` and `--nanodes-accent`. Mounted frame colors are set through `--nanodes-color`. Defaults preserve the source treatment, with font appearance varying across systems. Hosts can customize the glyph's keyboard focus indicator through `.nanodes-glyph:focus-visible`. The badge follows the host's CSS `color-scheme` and highlights its tap target on keyboard focus. Set `--nanodes-branding-hover` to match the host's control hover background.
+Set `--nanodes-font-mono`, `--nanodes-font-size` (responsive cap), and `--nanodes-glow-radius` on the host. Static text also uses `--nanodes-accent-text` and `--nanodes-accent`. Mounted frame colors are set through `--nanodes-color`. Defaults preserve the source treatment, with font appearance varying across systems. Hosts can customize the glyph's keyboard focus indicator through `.nanodes-glyph:focus-visible`. The badge follows the host's CSS `color-scheme` and highlights its tap target on keyboard focus. Set `--nanodes-branding-hover` to match the host's control hover background and `--nanodes-branding-inset` to set the preferred distance from the display edges. The inset defaults to 26 px and decreases as needed to fit the badge in compact displays.
 
 Grid dimensions are integers from 1–512. Glyph spacing, line gaps, and node gaps allow 0–512. Empty text intentionally produces blank glyph rows; empty sequences/nodes and blank accessible labels are errors. Unsupported glyphs become spaces unless strict mode is selected. Overflows, invalid dimensions/options/selections, malformed path command groups, and SVG paths with no filled area in the sampling space fail explicitly. Colors are validated when mounted. Missing browser/Canvas capabilities fail without attaching a display. The path sampler is not a general SVG renderer.
 

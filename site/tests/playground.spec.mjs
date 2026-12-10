@@ -201,7 +201,7 @@ test('the Explore badge sits inside the focus markers in both display styles', a
 
     await page.keyboard.press(tabKey);
     await expect(play).toBeFocused();
-    await expect(play).toHaveCSS('outline-width', '1px');
+    await expect(play).toHaveCSS('outline-width', '2px');
   }
 
   await explore.hover();
@@ -358,7 +358,7 @@ test('the canvas dock, spacing, and focus styles work across editor widths', asy
   await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
   await expect(frameButton(page, 'Next frame')).toBeFocused();
   await expect(frameButton(page, 'Next frame')).toHaveCSS('outline-style', 'solid');
-  await expect(frameButton(page, 'Next frame')).toHaveCSS('outline-width', '1px');
+  await expect(frameButton(page, 'Next frame')).toHaveCSS('outline-width', '2px');
 
   const advanced = frameButton(page, 'Advanced');
   await advanced.click();
@@ -459,7 +459,7 @@ test('dropdowns keep a four-pixel gap between adjacent options', async ({ page }
   await page.keyboard.press('ArrowUp');
   const previous = page.getByRole('menuitemradio', { name: /From code to cloud/ });
   await expect(previous).toBeFocused();
-  await expect(previous).toHaveCSS('outline-width', '1px');
+  await expect(previous).toHaveCSS('outline-width', '2px');
   await page.keyboard.press('Escape');
   await expect(starters).toBeFocused();
 });

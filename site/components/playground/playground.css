@@ -9,8 +9,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 32%);
   background: var(--pg-bg-canvas);
-  border: 1px solid var(--pg-border-subtle);
-  border-radius: 12px;
+  border: 1px solid var(--color-border-shell);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
   overflow: clip;
 }
 .playground-timeline {
@@ -34,8 +35,8 @@
   min-height: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  background-image: radial-gradient(circle, rgb(169 200 255 / 10%) 0.8px, transparent 1px);
-  background-size: 16px 16px;
+  background-image: radial-gradient(circle, var(--grid-dot) 0.8px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
   background-position: center;
 }
 .playground-main .glyph-surface { padding: var(--pg-stage-inset) var(--pg-stage-inset) 0; min-height: 0; }
@@ -66,7 +67,7 @@
   padding: 4px;
   background: var(--pg-surface-1);
   border: 1px solid var(--pg-border-subtle);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
 }
 .playground-dock button, .pg-popup .pg-button {
   display: inline-grid;
@@ -184,9 +185,9 @@
   transition: transform var(--pg-motion);
   background: var(--pg-surface-active);
   box-shadow: inset 0 0 0 1px var(--pg-selected-edge);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
-.pg-segments label { border-radius: 4px; position: relative; display: grid; place-items: center; cursor: pointer; }
+.pg-segments label { border-radius: var(--radius-xs); position: relative; display: grid; place-items: center; cursor: pointer; }
 .pg-segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .pg-segments span { color: var(--pg-text-muted); font-size: 12px; font-weight: 550; white-space: nowrap; }
 .pg-segments input:checked + span { color: var(--pg-text-primary); }
@@ -227,7 +228,7 @@
 .pg-colors { flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
 .pg-palette { gap: 4px; }
 .pg-swatch { position: relative; width: var(--pg-compact); height: var(--pg-compact); padding: 0; border: 0; border-radius: var(--pg-radius); background: transparent; }
-.pg-swatch::before { content: ""; position: absolute; inset: 4px; background: var(--swatch); border-radius: 4px; }
+.pg-swatch::before { content: ""; position: absolute; inset: 4px; background: var(--swatch); border-radius: var(--radius-xs); }
 .pg-swatch[aria-pressed="true"]::after { content: ""; display: block; position: absolute; width: 5px; height: 9px; top: 8px; left: 12px; border: solid var(--pg-bg-canvas); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .pg-hex { width: max-content; gap: 6px; padding: 0 6px; font: 12px var(--pg-mono); }
 .pg-hex input[type="text"] { width: 7.5ch; height: 100%; }
@@ -248,27 +249,8 @@
 .playground [aria-invalid="true"], .pg-hex:has([aria-invalid="true"]) { border-color: var(--pg-danger); }
 .playground :is(button, input, textarea, [role="button"]):focus-visible,
 .pg-segments label:has(input:focus-visible), .pg-popup :focus-visible {
-  outline: 1px solid var(--pg-border-focus);
+  outline: var(--focus-width) solid var(--pg-border-focus);
   outline-offset: -2px;
-}
-.playground-main.glyph-renderer .nanodes-glyph:focus-visible {
-  outline: none;
-}
-/* The glyph fills the canvas. Mark its corners and let the Explore pill indicate its own focus. */
-.playground-main .nanodes-glyph:focus-visible::after {
-  --pg-focus-mask-size: var(--pg-focus-corner) var(--pg-focus-corner);
-  content: "";
-  position: absolute;
-  inset: var(--pg-focus-inset);
-  z-index: 1;
-  pointer-events: none;
-  border: 2px solid var(--pg-border-focus);
-  border-radius: 6px;
-  mask:
-    linear-gradient(#000 0 0) top left / var(--pg-focus-mask-size) no-repeat,
-    linear-gradient(#000 0 0) top right / var(--pg-focus-mask-size) no-repeat,
-    linear-gradient(#000 0 0) bottom left / var(--pg-focus-mask-size) no-repeat,
-    linear-gradient(#000 0 0) bottom right / var(--pg-focus-mask-size) no-repeat;
 }
 .playground .pg-section h3 > button:focus-visible {
   outline-color: transparent;
@@ -277,24 +259,28 @@
 .pg-section h3 > button:focus-visible::before {
   content: "";
   position: absolute;
-  inset-block: 12px;
+  inset-block: 10px;
   inset-inline-start: 4px;
-  width: 2px;
-  border-radius: 1px;
+  width: 3px;
+  border-radius: 2px;
   background: var(--pg-border-focus);
 }
-.playground .pg-hex input[type="color"]:focus-visible { outline-offset: 1px; }
+.playground .pg-swatch:focus-visible { outline-offset: -1px; }
+.playground :is(.pg-toggle input, .pg-hex input[type="color"]):focus-visible,
+.pg-popup .pg-button:focus-visible {
+  outline-offset: var(--focus-offset);
+}
 .playground :is(.pg-input, .pg-code, .pg-select-trigger):focus,
 .pg-readout:focus-within, .pg-hex:has(input[type="text"]:focus) {
   border-color: var(--pg-border-focus);
 }
 .playground :is(.pg-input, .pg-code, .pg-select-trigger, .pg-readout input, .pg-hex input[type="text"]):focus-visible {
-  outline: 1px solid transparent;
+  outline: var(--focus-width) solid transparent;
 }
 @media (forced-colors: none) {
   .playground .pg-range:focus-visible { outline: none; }
-  .pg-range:focus-visible::-webkit-slider-thumb { outline: 1px solid var(--pg-border-focus); outline-offset: 2px; }
-  .pg-range:focus-visible::-moz-range-thumb { outline: 1px solid var(--pg-border-focus); outline-offset: 2px; }
+  .pg-range:focus-visible::-webkit-slider-thumb { outline: var(--focus-width) solid var(--pg-border-focus); outline-offset: 2px; }
+  .pg-range:focus-visible::-moz-range-thumb { outline: var(--focus-width) solid var(--pg-border-focus); outline-offset: 2px; }
 }
 @media (hover: hover) {
   .playground-dock button:enabled:hover, .pg-section h3 button:hover { background: var(--pg-surface-hover); }
@@ -302,15 +288,15 @@
   .pg-select-trigger:hover, .pg-input:hover, .pg-code:hover, .pg-readout:hover { border-color: var(--pg-text-muted); }
   .pg-segments label:hover span { color: var(--pg-text-primary); }
 }
-.pg-popup { color: var(--pg-text-primary); background: var(--pg-surface-1); border: 1px solid var(--pg-border-strong); border-radius: 8px; }
+.pg-popup { color: var(--pg-text-primary); background: var(--pg-surface-1); border: 1px solid var(--pg-border-strong); border-radius: var(--radius-md); }
 .pg-popup .mantine-Modal-header { background: inherit; }
 .pg-popup .pg-button { height: var(--pg-control); width: auto; padding: 0 12px; font-size: 13px; }
 .pg-popup.pg-menu {
-  padding: 4px; border-radius: 9px; background: var(--pg-surface-2);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  padding: 4px; border-radius: var(--radius-md); background: var(--pg-surface-2);
+  box-shadow: var(--shadow-popover);
 }
 .pg-menu .pg-option {
-  min-height: 32px; padding: 6px 10px; border-radius: 5px;
+  min-height: 32px; padding: 6px 10px; border-radius: var(--radius-xs);
   color: var(--pg-text-secondary); background: transparent; font: 500 13px/18px var(--font-body), sans-serif;
 }
 .pg-menu .pg-option + .pg-option { margin-block-start: 4px; }
@@ -320,7 +306,7 @@
 .pg-menu .pg-option:not([data-disabled]):hover,
 .pg-menu .pg-option[data-combobox-selected] { background: var(--pg-surface-hover); color: var(--pg-text-primary); }
 .pg-menu .pg-option:focus-visible {
-  outline: 1px solid var(--pg-border-focus); outline-offset: -2px;
+  outline: var(--focus-width) solid var(--pg-border-focus); outline-offset: -2px;
 }
 .pg-menu .pg-option[data-disabled] { color: var(--pg-text-muted); opacity: .65; }
 .playground-confirm { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
@@ -341,7 +327,6 @@
 @media (forced-colors: active) {
   .playground :is(.pg-input, .pg-code, .pg-select-trigger, .pg-readout input, .pg-hex input[type="text"]):focus-visible { outline-color: Highlight; }
   .playground .pg-section h3 > button:focus-visible { outline-color: Highlight; }
-  .playground-main .nanodes-glyph:focus-visible::after { border-color: Highlight; }
   .pg-segments label:has(input:checked), .pg-toggle input:checked { outline: 1px solid Highlight; }
   .pg-swatch { forced-color-adjust: none; }
   .pg-range { appearance: auto; }

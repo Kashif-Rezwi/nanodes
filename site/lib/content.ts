@@ -12,7 +12,7 @@ export const shapes = [
     id: "spark",
     title: "Spark",
     name: "CREATE",
-    color: "#a8c2ff",
+    color: "#a9c8ff",
     svg: "M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z",
   },
   {

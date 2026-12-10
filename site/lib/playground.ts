@@ -7,7 +7,7 @@ const pipelineShapes = [
     id: "code",
     title: "Code brackets",
     name: "CODE",
-    color: "#a8c2ff",
+    color: "#a9c8ff",
     svg: "M6 6L1 12L6 18L8 16L4.7 12L8 8ZM18 6L16 8L19.3 12L16 16L18 18L23 12ZM13 4H16L11 20H8Z",
   },
   {

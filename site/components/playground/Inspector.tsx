@@ -9,7 +9,7 @@ import { ScrubberSlider } from "./primitives/ScrubberSlider";
 import { SegmentedControl } from "./primitives/SegmentedControl";
 import { ToggleRow } from "./primitives/ToggleRow";
 
-type Change = (state: EditorState, strategy: UpdateStrategy) => void;
+type Change = (state: EditorState, strategy: UpdateStrategy, coalesceKey?: string) => void;
 interface FieldContext {
   state: EditorState;
   frame?: FrameDraft;
@@ -27,12 +27,17 @@ function RegistryField({ control, state, frame, diagnostic, onChange }: FieldCon
     id: "pg-" + control.id, label: control.id === "text" && frame?.mode === "composed" ? "Caption" : control.label,
     hint: control.hint, error: diagnostic?.field === control.id ? diagnostic.message : undefined,
   };
+  const continuous = control.controlType === "slider" || control.controlType === "text"
+    || control.controlType === "path" || control.controlType === "color";
+  const coalesceKey = continuous
+    ? (control.section === "frame" ? (frame?.id ?? "frame") : "sequence") + ":" + control.id
+    : undefined;
   function bind<T>(binding: Binding<T>) {
     const value = binding.read(state, frame);
     return {
       value,
       onChange(next: T) {
-        if (next !== value) onChange(binding.write(state, frame, next), control.updateStrategy);
+        if (next !== value) onChange(binding.write(state, frame, next), control.updateStrategy, coalesceKey);
       },
     };
   }

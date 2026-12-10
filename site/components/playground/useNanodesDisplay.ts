@@ -227,8 +227,9 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     if (afterMount || validation?.revision !== revision) autoplayOnMount.current = true;
     else play();
   }
+  const holding = playback === "playing" && canPlay && (hovered || focused);
   return {
-    host, validation, shownId, playback, canPlay, previousId, nextId,
+    host, validation, shownId, playback, holding, canPlay, previousId, nextId,
     inspect, navigate, play, pause: () => setPlayback("paused"), stop, autoplay,
   };
 }

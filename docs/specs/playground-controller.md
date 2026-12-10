@@ -6,7 +6,7 @@
 
 Help visitors explore Nanodes with their own content, colors, layout, and animation, then reuse those settings through the later export features. Build on the [sequence editor](sequence-editor.md) and follow the [development workflow](../development.md#features-and-substantial-changes).
 
-This phase includes the agreed must-have and advanced capabilities below. Preserve the existing frame types, three starters, add/remove/select actions, single-line frame tabs, keyboard undo/redo, transition selector, Loop, and three-button transport. Keep library behavior and zero runtime dependencies unchanged.
+This phase includes the agreed must-have and advanced capabilities below. Preserve the existing frame types, three starters, add/remove/select/reorder actions (bounded to 1–24 frames), single-line roving-`tabindex` frame tabs with pinned add and visible Undo/Redo buttons, keyboard undo/redo with rapid-edit coalescing, transition selector, Loop, and three-button transport with a tabular frame readout. Keep library behavior and zero runtime dependencies unchanged.
 
 Font selection, separate glow colors, badge theme/hover styling, pause-policy toggles, helper layout presets, and unsupported-character-policy controls are outside this phase. Exports, new effects, and raster input remain in the [v2 roadmap](v2-phase.md).
 
@@ -53,8 +53,8 @@ Keep package defaults distinct from the editor's starting design. The [public ty
 - Use 320 ms duration and 3400 ms interval for new sessions, matching package timing defaults. Shimmer stays selected initially.
 - Start with Loop and Autoplay off. Enabling Autoplay starts the valid sequence and requests playback after subsequent starter loads. Click glyph to advance starts on; Image display style and branding remain enabled. The mounted package normally enables autoplay, while the editor owns its playback scheduler.
 - Package preparation defaults are 38 columns, automatic height, left alignment, letter spacing 1, line gap 1, and content gap 2. Retain the editor's explicit starting layout while exposing the agreed controls. Dimensions accept integers 1–512; spacing and gaps accept 0–512. Show contextual overflow errors.
-- Keep strict unsupported-character validation fixed in the editor. Keyboard semantics, hover/focus holds, hidden-document/offscreen suspension, and reduced motion work automatically, without settings controls. Use IntersectionObserver where available with document visibility as the fallback. Reduced motion suppresses playback and makes manual changes immediate while retaining the user's animation choices.
-- Loading a starter uses the existing replacement confirmation and preserves global grid, appearance, and animation settings. Include frame/node content and all editable settings in keyboard undo/redo. Selection and transport actions create no history entries; undo/redo stops playback and restores the design and selected frame.
+- Keep strict unsupported-character validation fixed in the editor. Keyboard semantics, hover/focus holds, hidden-document/offscreen suspension, and reduced motion work automatically, without settings controls. Use IntersectionObserver where available with document visibility as the fallback. Reduced motion suppresses playback (keeping Play focusable via `aria-disabled="true"` with an explicit status notice) and makes manual changes immediate while retaining the user's animation choices.
+- Loading a starter uses the existing replacement confirmation and preserves global grid, appearance, and animation settings. Include frame/node content, frame reordering (`Alt+ArrowLeft`/`Alt+ArrowRight`), and all editable settings in undo/redo, coalescing rapid consecutive edits to the same control within 500 ms (up to 100 entries). Selection and transport actions create no history entries; undo/redo stops playback and restores the design and selected frame.
 
 ## Interaction and playback contract
 

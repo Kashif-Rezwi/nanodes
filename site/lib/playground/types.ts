@@ -43,6 +43,9 @@ export interface Settings {
   branding: boolean;
 }
 
+export const MIN_FRAMES = 1;
+export const MAX_FRAMES = 24;
+
 export const defaults = {
   transition: "shimmer", duration: 320, interval: 3400, loop: false, autoplay: false, advanceOnClick: true,
   variant: "image", glyphSize: 18, glowRadius: 12, columns: 52, rows: 20, branding: true,

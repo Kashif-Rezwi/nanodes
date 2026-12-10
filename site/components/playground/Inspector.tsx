@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { createFrame, frameModes, starterExamples } from "@/lib/playground";
 import { controlRegistry, type Binding, type Control, type Section } from "@/lib/playground/controlRegistry";
 import { defaults, type Diagnostic, type EditorState, type FrameDraft, type UpdateStrategy } from "@/lib/playground/types";
@@ -24,8 +25,10 @@ function renderModeIcon(value: string) {
 
 function RegistryField({ control, state, frame, diagnostic, onChange }: FieldContext & { control: Control }) {
   const field = {
-    id: "pg-" + control.id, label: control.id === "text" && frame?.mode === "composed" ? "Caption" : control.label,
-    hint: control.hint, error: diagnostic?.field === control.id ? diagnostic.message : undefined,
+    id: "pg-" + control.id,
+    label: control.id === "text" && frame?.mode === "composed" ? "Caption" : control.label,
+    hint: control.hint,
+    error: diagnostic?.field === control.id ? diagnostic.message : undefined,
   };
   const continuous = control.controlType === "slider" || control.controlType === "text"
     || control.controlType === "path" || control.controlType === "color";
@@ -72,23 +75,70 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
   const visibleControls = controlRegistry.filter(control => (control.section !== "frame" || frame) &&
     (!control.visibleWhen || control.visibleWhen(state, frame)));
   const frameNumber = state.drafts.findIndex(item => item.id === frame?.id) + 1;
+  const totalFrames = state.drafts.length;
 
-  return <aside className="playground-form" aria-label="Inspector">
-    {sections.map(({ id, title }) => {
-      const controls = visibleControls.filter(control => id === "advanced"
-        ? control.tier === "advanced"
-        : control.tier === "core" && control.section === id);
-      const modified = controls.some(c => c.read(state, frame) !== c.read(baseline, original));
-      return <InspectorSection key={id} title={title} open={expanded[id]} onToggle={() => onToggle(id)}
-        detail={id === "frame" && frame ? String(frameNumber).padStart(2, "0") + " / " + String(state.drafts.length).padStart(2, "0") : undefined}
-        modified={modified}>
-        {controls.map(control => <RegistryField
-          key={control.section === "frame" ? frame?.id + "-" + control.id : control.id}
-          control={control} {...context} />)}
-        {id === "frame" && !frame && <small className="playground-empty">Add a frame to edit its content.</small>}
-        {id === "frame" && diagnostic && !controls.some(c => c.id === diagnostic.field) &&
-          <small className="pg-error" role="status">{diagnostic.message}</small>}
-      </InspectorSection>;
-    })}
-  </aside>;
+  function resetSection(controls: readonly Control[]) {
+    let next = state;
+    let currentFrame = frame;
+    let strategy: UpdateStrategy = "cssVar";
+    for (const control of controls) {
+      const targetValue = control.read(baseline, original);
+      if (control.read(next, currentFrame) !== targetValue) {
+        next = (control as unknown as Binding<unknown>).write(next, currentFrame, targetValue);
+        currentFrame = next.drafts.find(item => item.id === frame?.id);
+        if (control.updateStrategy === "remount") strategy = "remount";
+        else if (control.updateStrategy === "controller" && strategy !== "remount") strategy = "controller";
+      }
+    }
+    if (next !== state) context.onChange(next, strategy);
+  }
+
+  return (
+    <aside className="playground-form" aria-label="Inspector">
+      {sections.map(({ id, title }) => {
+        const controls = visibleControls.filter(control => id === "advanced"
+          ? control.tier === "advanced"
+          : control.tier === "core" && control.section === id);
+        const modified = controls.some(c => c.read(state, frame) !== c.read(baseline, original));
+        const firstFrameAdvancedIndex = id === "advanced"
+          ? controls.findIndex(control => control.section === "frame")
+          : -1;
+        const detail = id === "frame" && frame
+          ? `${String(frameNumber).padStart(2, "0")} / ${String(totalFrames).padStart(2, "0")}`
+          : id === "advanced"
+            ? "Grid + frame"
+            : "Sequence";
+        const spokenDetail = id === "frame" && frame
+          ? `Frame ${frameNumber} of ${totalFrames}`
+          : id === "advanced"
+            ? "Sequence grid and frame overrides"
+            : "Applies to all frames";
+
+        return (
+          <InspectorSection
+            key={id}
+            title={title}
+            open={expanded[id]}
+            onToggle={() => onToggle(id)}
+            detail={detail}
+            spokenDetail={spokenDetail}
+            modified={modified}
+            onReset={() => resetSection(controls)}
+          >
+            {controls.map((control, index) => (
+              <Fragment key={control.section === "frame" ? frame?.id + "-" + control.id : control.id}>
+                {index === firstFrameAdvancedIndex && (
+                  <div className="pg-subheading" role="separator">This frame</div>
+                )}
+                <RegistryField control={control} {...context} />
+              </Fragment>
+            ))}
+            {id === "frame" && !frame && <small className="playground-empty">Add a frame to edit its content.</small>}
+            {id === "frame" && diagnostic && !controls.some(c => c.id === diagnostic.field) &&
+              <small className="pg-error" role="status">{diagnostic.message}</small>}
+          </InspectorSection>
+        );
+      })}
+    </aside>
+  );
 }

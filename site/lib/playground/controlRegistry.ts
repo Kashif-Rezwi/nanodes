@@ -70,9 +70,12 @@ const selectedImage = (frame: FrameDraft) => frame.nodes.find(node => node.type 
 const preset = perFrame(frame => selectedImage(frame)?.preset ?? "custom", (frame, value) => {
   const first = selectedImage(frame);
   const shape = playgroundShapes.find(item => item.id === value);
+  const previousShape = playgroundShapes.find(item => item.id === first?.preset);
+  const defaultColor = (previousShape?.color ?? "#a9c8ff").toLowerCase();
+  const preserveCustomColor = Boolean(first && frame.color.toLowerCase() !== defaultColor);
   return {
     ...frame,
-    color: shape?.color ?? frame.color,
+    color: shape && !preserveCustomColor ? shape.color : frame.color,
     nodes: frame.nodes.map(node => node === first ? { ...node, preset: value, path: shape?.svg ?? node.path } : node),
   };
 }, "custom");
@@ -92,20 +95,24 @@ export const controlRegistry: readonly Control[] = [
     ...choices(textSetting("align", "center"), [{ value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }]) },
   { ...frameCore, id: "color", label: "Frame color", controlType: "color", updateStrategy: "cssVar",
     ...perFrame(frame => frame.color, (frame, color) => ({ ...frame, color }), "#a9c8ff") },
-  { ...frameAdvanced, id: "columns", label: "Grid width", controlType: "slider", min: 1, max: 512,
-    step: 1, defaultValue: defaults.columns, unit: "cols", ...setting("columns") },
-  { ...frameAdvanced, id: "height", label: "Grid height", controlType: "segmented",
+  { ...appearance, tier: "advanced", updateStrategy: "remount", id: "columns", label: "Grid width", controlType: "slider", min: 1, max: 512,
+    sliderMin: 12, sliderMax: 120, step: 1, defaultValue: defaults.columns, unit: "cols", ...setting("columns") },
+  { ...appearance, tier: "advanced", updateStrategy: "remount", id: "height", label: "Grid height", controlType: "segmented",
     options: [{ value: "auto", label: "Auto" }, { value: "fixed", label: "Fixed" }],
     read: state => state.settings.rows === "auto" ? "auto" : "fixed",
     write: (state, _, value) => ({ ...state, settings: { ...state.settings, rows: value === "auto" ? "auto" : defaults.rows } }) },
-  { ...frameAdvanced, id: "rows", label: "Fixed height", controlType: "slider", min: 1, max: 512, step: 1, defaultValue: defaults.rows, unit: "rows",
+  { ...appearance, tier: "advanced", updateStrategy: "remount", id: "rows", label: "Fixed height", controlType: "slider", min: 1, max: 512,
+    sliderMin: 6, sliderMax: 48, step: 1, defaultValue: defaults.rows, unit: "rows",
     visibleWhen: state => state.settings.rows !== "auto", read: state => Number(state.settings.rows), write: setting("rows").write },
+  { ...animation, tier: "advanced", id: "autoplay", label: "Autoplay", hint: "Start playback when enabled or when loading a starter.",
+    controlType: "toggle", ...setting("autoplay") },
+  { ...appearance, tier: "advanced", id: "branding", label: "Branding badge", controlType: "toggle", updateStrategy: "remount", ...setting("branding") },
   { ...frameAdvanced, id: "letterSpacing", label: "Letter spacing", visibleWhen: hasText, controlType: "slider",
-    min: 0, max: 512, step: 1, defaultValue: 1, unit: "cols", ...textSetting("letterSpacing", 1) },
+    min: 0, max: 512, sliderMin: 0, sliderMax: 8, step: 1, defaultValue: 1, unit: "cols", ...textSetting("letterSpacing", 1) },
   { ...frameAdvanced, id: "lineGap", label: "Line gap", visibleWhen: hasText, controlType: "slider",
-    min: 0, max: 512, step: 1, defaultValue: 1, unit: "rows", ...textSetting("lineGap", 1) },
+    min: 0, max: 512, sliderMin: 0, sliderMax: 8, step: 1, defaultValue: 1, unit: "rows", ...textSetting("lineGap", 1) },
   { ...frameAdvanced, id: "nodeGap", label: "Node gap", visibleWhen: (_, frame) => (frame?.nodes.length ?? 0) > 1,
-    controlType: "slider", min: 0, max: 512, step: 1, defaultValue: 2, unit: "rows",
+    controlType: "slider", min: 0, max: 512, sliderMin: 0, sliderMax: 12, step: 1, defaultValue: 2, unit: "rows",
     ...perFrame(frame => frame.nodeGap, (frame, nodeGap) => ({ ...frame, nodeGap }), 2) },
   { ...frameAdvanced, id: "wrap", label: "Wrap text", visibleWhen: hasText, controlType: "toggle", ...textSetting("wrap", true) },
   { ...frameAdvanced, id: "label", label: "Accessible label", hint: "Leave empty to use the frame description.", controlType: "text",
@@ -118,13 +125,10 @@ export const controlRegistry: readonly Control[] = [
     min: 500, max: 8000, step: 1, defaultValue: defaults.interval, unit: "ms", ...setting("interval") },
   { ...animation, id: "loop", label: "Loop", hint: "Repeat the sequence during playback.", controlType: "toggle", ...setting("loop") },
   { ...animation, id: "advanceOnClick", label: "Click glyph to advance", controlType: "toggle", ...setting("advanceOnClick") },
-  { ...animation, tier: "advanced", id: "autoplay", label: "Autoplay", hint: "Start playback when enabled or when loading a starter.",
-    controlType: "toggle", ...setting("autoplay") },
   { ...appearance, id: "variant", label: "Display style", controlType: "segmented", updateStrategy: "remount",
     ...choices(setting("variant"), [{ value: "image", label: "Image" }, { value: "text", label: "Text" }]) },
   { ...appearance, id: "glyphSize", label: "Glyph size", controlType: "slider",
     min: 6, max: 32, step: 1, defaultValue: defaults.glyphSize, unit: "px", ...setting("glyphSize") },
   { ...appearance, id: "glowRadius", label: "Glow radius", controlType: "slider",
     min: 0, max: 32, step: 1, defaultValue: defaults.glowRadius, unit: "px", ...setting("glowRadius") },
-  { ...appearance, tier: "advanced", id: "branding", label: "Branding badge", controlType: "toggle", updateStrategy: "remount", ...setting("branding") },
 ];

@@ -91,8 +91,18 @@ function preparePlaygroundFrame(draft: FrameDraft, columns: number): Prepared {
     if (!node.text.trim() && !draft.label.trim()) {
       return { error: { field: "text", message: node.role === "body" ? "Enter text or an accessible label." : "Enter a caption or an accessible label." } };
     }
-    if (/[^a-z0-9 .\-/\n\r]/i.test(node.text)) {
-      return { error: { field: "text", message: "Remove unsupported characters. Use A–Z, 0–9, spaces, . - / or line breaks." } };
+    const invalidChars = Array.from(
+      new Set(Array.from(node.text).filter(ch => !/[a-z0-9 .\-/\n\r]/i.test(ch))),
+    );
+    if (invalidChars.length) {
+      const listed = invalidChars.slice(0, 5).map(ch => (ch.trim() ? ch : JSON.stringify(ch))).join(" ");
+      const extra = invalidChars.length > 5 ? ` (+${invalidChars.length - 5} more)` : "";
+      return {
+        error: {
+          field: "text",
+          message: `Unsupported: ${listed}${extra}. Use A–Z, 0–9, spaces, . - / or line breaks.`,
+        },
+      };
     }
   }
   const name = frameName(draft);

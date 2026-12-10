@@ -12,13 +12,13 @@ Font selection, separate glow colors, badge theme/hover styling, pause-policy to
 
 ## Controls and placement
 
-The right panel has four sections named **Frame**, **Animation**, **Appearance**, and **Advanced**. Only Frame opens initially. Advanced brings together secondary settings and shows controls applicable to the selected content. The preview sits on the left, with the transport dock inside the canvas. Expanded settings scroll within the panel on laptops, and phones use normal page scrolling.
+The right panel has four sections named **Frame**, **Animation**, **Appearance**, and **Advanced**, each showing a concise visual scope label (`01 / 03`, `Sequence`, `Grid + frame`) and a one-click section reset when modified. Only Frame opens initially. Advanced groups sequence-wide grid/display settings ahead of per-frame overrides. The preview sits on the left, with the transport dock inside the canvas. Expanded settings scroll within the panel above `860 px`; at `≤ 860 px` the inspector stacks beneath a compact sticky preview stage (falling back to static flow on short viewports).
 
 ### Frame
 
 - **Text and captions** — Multiline input and left/center/right alignment. Support uppercase block letters A–Z, numbers, spaces, period, hyphen, slash, and line breaks; normalize lowercase.
-- **SVG source and scale** — Keep presets and add custom filled SVG path data. Use the sampler's 0–24 coordinate space and 12-row silhouette raster. Scale must be positive and finite, with a default of 1; enlarging can crop within that raster.
-- **Frame color** — Choose a swatch, enter six hex digits, or use the native color picker. Apply the color to all content in the frame.
+- **SVG source and scale** — Keep presets and add custom filled SVG path data. Switching presets adopts the new preset's default color only when the frame has not been custom-colored. Use the sampler's 0–24 coordinate space and 12-row silhouette raster. Scale must be positive and finite, with a default of 1; enlarging can crop within that raster.
+- **Frame color** — Choose a roving-`tabindex` swatch, enter three or six hex digits (committing on 6 digits, Enter, or blur, and reverting incomplete drafts on blur), or use the native color picker. Apply the color to all content in the frame.
 - **Content nodes** — Store ordered text/SVG nodes with stable IDs and retain alternate content when switching modes. Adding, removing, and reordering individual nodes is planned for v2.
 
 ### Animation

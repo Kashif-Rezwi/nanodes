@@ -267,8 +267,10 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
     const caption = page.getByLabel('Caption', { exact: true });
     await caption.fill('NEW');
     await expect(glyph(page)).toHaveAccessibleName('Orbit: NEW. Next frame');
-    await caption.fill('🙃');
+    await caption.fill('🙃 @');
     await expect(caption).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#pg-text-error')).toContainText('Unsupported: 🙃 @');
+    await expect(page.locator('#pg-text-hint')).toHaveCount(0);
     await caption.fill('A\n'.repeat(12) + 'A');
     await expect(page.getByText(/Frame needs \d+ rows/)).toBeVisible();
     await frameButton(page, 'Advanced').click();
@@ -285,6 +287,21 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
   test('CSS edits preserve the mount, while remounts preserve the frame and edited settings', async ({ page }) => {
     await frameButton(page, 'Frame 2: ATLAS').click();
     await stage(page).evaluate(element => { element.dataset.mountMarker = 'original'; });
+    await page.getByRole('button', { name: 'Mint', exact: true }).click();
+    await expect(art(page)).toHaveCSS('color', 'rgb(167, 222, 202)');
+    // Shorthand hex normalizes on Enter, partial hex defers error until Enter, keeps danger border on focus, and reverts on blur (H3).
+    const hexInput = page.getByRole('textbox', { name: 'Frame color hex' });
+    await hexInput.fill('#12');
+    await expect(hexInput).toHaveAttribute('aria-invalid', 'false');
+    await hexInput.press('Enter');
+    await expect(hexInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(hexInput.locator('..')).toHaveCSS('border-top-color', 'rgb(255, 172, 170)');
+    await hexInput.fill('#abc');
+    await hexInput.press('Enter');
+    await expect(hexInput).toHaveValue('#aabbcc');
+    await hexInput.fill('#99');
+    await hexInput.blur();
+    await expect(hexInput).toHaveValue('#aabbcc');
     await page.getByRole('button', { name: 'Mint', exact: true }).click();
     await expect(art(page)).toHaveCSS('color', 'rgb(167, 222, 202)');
     await frameButton(page, 'Appearance').click();
@@ -305,8 +322,18 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
     await expect(stage(page)).toHaveCount(1);
     await numeric(page, 'SVG scale', 1.6);
     await expect(page.getByRole('slider', { name: 'SVG scale' })).toHaveValue('1.6');
-    await page.getByRole('spinbutton', { name: 'SVG scale value' }).dblclick();
+    const scaleInput = page.getByRole('spinbutton', { name: 'SVG scale value' });
+    await scaleInput.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('slider', { name: 'SVG scale' })).toHaveValue('1.7');
+    await page.getByRole('button', { name: 'Reset SVG scale' }).click();
     await expect(page.getByRole('slider', { name: 'SVG scale' })).toHaveValue('1');
+    // Switching SVG presets preserves a user-customized frame color (C5).
+    await page.getByRole('combobox', { name: 'SVG preset' }).click();
+    await page.getByRole('option', { name: 'Blocks' }).click();
+    await expect(art(page)).toHaveCSS('color', 'rgb(167, 222, 202)');
+    await page.getByRole('button', { name: 'Reset appearance defaults' }).click();
+    await expect(stage(page)).toHaveClass(/nanodes-image/);
   });
 
   test('timed playback follows selection, suspends offscreen, pauses and finishes', async ({ page }) => {
@@ -381,7 +408,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
         };
       });
       expect(dimensions.right).toBeLessThanOrEqual(dimensions.width);
-      if (width === 320) expect(dimensions.panel).toBe(dimensions.stage);
+      if (width <= 860) expect(dimensions.panel).toBe(dimensions.stage);
       else expect(dimensions.panel).toBeGreaterThan(dimensions.stage);
       expect(dimensions.dockInset).toBeGreaterThanOrEqual(8);
       expect(dimensions.modeFits).toBe(true);

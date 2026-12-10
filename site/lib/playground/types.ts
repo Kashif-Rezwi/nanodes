@@ -12,6 +12,8 @@ export interface ControlOption { value: string; label: string }
 export interface SliderRange {
   min: number;
   max: number;
+  sliderMin?: number;
+  sliderMax?: number;
   step: number;
   unit: string;
   defaultValue: number;

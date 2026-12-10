@@ -10,7 +10,7 @@ export interface FieldProps {
 }
 
 export function describedBy({ id, hint, error }: FieldProps) {
-  return [hint && id + "-hint", error && id + "-error"].filter(Boolean).join(" ") || undefined;
+  return error ? id + "-error" : hint ? id + "-hint" : undefined;
 }
 
 export function Field({ id, label, hint, error, children, grouped = false }: FieldProps & {
@@ -22,8 +22,9 @@ export function Field({ id, label, hint, error, children, grouped = false }: Fie
       {grouped ? <span className="pg-label" id={id + "-label"}>{label}</span>
         : <label className="pg-label" htmlFor={id}>{label}</label>}
       {children}
-      {hint && <small id={id + "-hint"}>{hint}</small>}
-      {error && <small className="pg-error" id={id + "-error"} role="status">{error}</small>}
+      {error
+        ? <small className="pg-error" id={id + "-error"}>{error}</small>
+        : hint && <small id={id + "-hint"}>{hint}</small>}
     </div>
   );
 }

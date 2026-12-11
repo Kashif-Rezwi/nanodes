@@ -23,7 +23,7 @@ export function SegmentedControl({
 
   const control = (
     <div
-      className="pg-segments"
+      className="ui-segments"
       data-with-icons={Boolean(renderIcon) || undefined}
       role="radiogroup"
       aria-label={hideLabel ? field.label : undefined}

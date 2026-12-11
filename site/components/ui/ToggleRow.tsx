@@ -11,7 +11,7 @@ export function ToggleRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="pg-toggle">
+    <div className="ui-toggle">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}

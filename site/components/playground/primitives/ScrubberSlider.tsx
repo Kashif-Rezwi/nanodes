@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { describedBy, Icon, IconButton, type FieldProps } from "@/components/ui";
 import { historyCommand } from "@/lib/playground-history";
 import type { SliderRange } from "@/lib/playground/types";
@@ -28,6 +28,7 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
   FieldProps & { range: SliderRange; value: number; onChange: (value: number) => void }) {
   const { min, max, step, unit, defaultValue } = range;
   const [draft, setDraft] = useState<string | null>(null);
+  const readout = useRef<HTMLInputElement>(null);
   const digits = step.toString().split(".")[1]?.length ?? 0;
   const trackMin = Math.min(range.sliderMin ?? min, value);
   const trackMax = Math.max(range.sliderMax ?? max, value);
@@ -50,7 +51,7 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
   return (
     <div className="pg-scrubber">
       <label
-        className="pg-label"
+        className="ui-label"
         htmlFor={field.id}
         onDoubleClick={() => {
           setDraft(null);
@@ -68,6 +69,7 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
             label={`Reset ${field.label}`}
             title={`Reset to ${defaultValue.toFixed(digits)} ${formatDisplayUnit(defaultValue, unit)}`}
             onClick={() => {
+              readout.current?.focus();
               setDraft(null);
               onChange(defaultValue);
             }}
@@ -77,6 +79,7 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
         )}
         <div className="pg-readout">
           <input
+            ref={readout}
             aria-label={field.label + " value"}
             type="number"
             min={min}

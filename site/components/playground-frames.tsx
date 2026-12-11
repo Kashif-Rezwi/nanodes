@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CheckIcon, Menu, VisuallyHidden } from "@mantine/core";
 import { Button, Icon, IconButton } from "@/components/ui";
@@ -8,7 +6,7 @@ import { MAX_FRAMES, type Diagnostic, type FrameDraft, type FrameMode, type Star
 import { FrameTypeIcon } from "./playground/FrameTypeIcon";
 import styles from "./playground-frames.module.css";
 
-const menuClassNames = { dropdown: "pg-popup pg-menu", item: "pg-option" };
+const menuClassNames = { dropdown: "ui-popup ui-menu", item: "ui-option" };
 const addMotion = { duration: 120, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" };
 
 interface StarterExamplesProps {
@@ -266,7 +264,6 @@ function AddFrameMenu({
       <IconButton
         variant="secondary"
         size="sm"
-        className={styles.add}
         label="Add frame"
         title={`Maximum of ${MAX_FRAMES} frames reached`}
         disabled
@@ -294,7 +291,7 @@ function AddFrameMenu({
       }}
     >
       <Menu.Target>
-        <IconButton ref={trigger} variant="secondary" size="sm" className={styles.add} label="Add frame">
+        <IconButton ref={trigger} variant="secondary" size="sm" label="Add frame">
           <Icon name="plus" />
         </IconButton>
       </Menu.Target>

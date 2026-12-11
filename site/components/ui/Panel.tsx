@@ -1,18 +1,16 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
 export function Panel({
-  as: Tag = "div",
   className,
   children,
   ...rest
-}: HTMLAttributes<HTMLElement> & {
-  as?: "div" | "section" | "article";
+}: HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
 }) {
   return (
-    <Tag className={className ? `ui-panel ${className}` : "ui-panel"} {...rest}>
+    <div className={className ? `ui-panel ${className}` : "ui-panel"} {...rest}>
       {children}
-    </Tag>
+    </div>
   );
 }
 

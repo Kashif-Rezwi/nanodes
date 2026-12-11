@@ -5,7 +5,7 @@ const stage = page => page.locator('.playground-main .nanodes-display');
 const glyph = page => stage(page).locator('.nanodes-glyph');
 const art = page => stage(page).locator('pre');
 const counter = page => page.locator('.playground-counter');
-const section = (page, name) => page.locator('.pg-section').filter({ has: page.getByRole('heading', { name }) });
+const section = (page, name) => page.locator('.ui-section').filter({ has: page.getByRole('heading', { name }) });
 
 async function numeric(page, label, value) {
   const readout = page.getByRole('spinbutton', { name: label + ' value' });
@@ -16,6 +16,71 @@ async function numeric(page, label, value) {
 test.beforeEach(async ({ page }) => {
   await page.goto('/#playground');
   await expect(glyph(page)).toHaveAccessibleName('Spark: STUDIO. Next frame');
+});
+
+test('landing navigation, skip link and hero dock support keyboard and reduced motion', async ({ page, browserName }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await page.setViewportSize({ width: 601, height: 800 });
+  await expect(nav.getByRole('link', { name: 'How it works' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'npm' })).toBeVisible();
+  await page.setViewportSize({ width: 600, height: 800 });
+  await expect(nav.getByRole('link', { name: 'How it works' })).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'npm' })).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'Playground' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'GitHub' })).toBeVisible();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+
+  const hero = page.getByRole('region', { name: 'Small glyphs. Big personality.' });
+  const dock = hero.getByRole('group', { name: 'Hero specimen controls' });
+  await expect(dock.getByRole('button', { name: 'Play specimen' })).toBeDisabled();
+  const first = hero.getByRole('button', { name: 'CREATE. Show next item' });
+  const second = hero.getByRole('button', { name: 'EXPLORE. Show next item' });
+  await first.press('Space');
+  await expect(second).toBeVisible();
+  await dock.getByRole('button', { name: 'Previous specimen' }).click();
+  await expect(first).toBeVisible();
+});
+
+test('sticky preview keeps keyboard focus visible and resets return focus', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await frameButton(page, 'Advanced').click();
+  const preview = page.getByRole('group', { name: 'Sequence preview' });
+  const scale = page.getByRole('spinbutton', { name: 'SVG scale value' });
+  await page.getByRole('combobox', { name: 'SVG preset' }).focus();
+  await scale.evaluate(input => {
+    const stage = document.querySelector('.playground-main');
+    window.scrollBy({ top: input.getBoundingClientRect().top - stage.offsetHeight + 30, behavior: 'instant' });
+  });
+  await expect.poll(async () => (await preview.boundingBox()).y).toBeCloseTo(0);
+  expect((await scale.boundingBox()).y).toBeLessThan((await preview.boundingBox()).height);
+
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.keyboard.press(tab);
+  await expect(scale).toBeFocused();
+  await expect.poll(async () => {
+    const { y, height } = await preview.boundingBox();
+    return (await scale.boundingBox()).y >= y + height;
+  }).toBe(true);
+
+  const animation = frameButton(page, 'Animation');
+  await animation.click();
+  const interval = page.getByRole('spinbutton', { name: 'Frame interval value' });
+  await numeric(page, 'Frame interval', 700);
+  await frameButton(page, 'Reset Frame interval').press('Enter');
+  await expect(interval).toBeFocused();
+  await expect(interval).toHaveValue('3400');
+  await numeric(page, 'Frame interval', 700);
+  await frameButton(page, 'Reset animation defaults').press('Enter');
+  await expect(animation).toBeFocused();
+  await expect(interval).toHaveValue('3400');
 });
 
 test('glyph input, transport and frame strip select the same editable frame', async ({ page }) => {
@@ -404,7 +469,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
         const toolbarRect = element.querySelector('.playground-toolbar').getBoundingClientRect();
         const stage = element.querySelector('.playground-main').getBoundingClientRect();
         const dock = element.querySelector('.playground-dock').getBoundingClientRect();
-        const modeLabels = element.querySelectorAll('.pg-segments[data-with-icons] label');
+        const modeLabels = element.querySelectorAll('.ui-segments[data-with-icons] label');
         return {
           right: element.getBoundingClientRect().right,
           width: window.innerWidth,
@@ -451,7 +516,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
     await advanced.click();
     const widthField = page.getByRole('spinbutton', { name: 'Grid width value' }).locator('..');
     const headerGap = await widthField.evaluate(field => {
-      const heading = field.closest('.pg-section').querySelector('h3');
+      const heading = field.closest('.ui-section').querySelector('h3');
       return field.getBoundingClientRect().top - heading.getBoundingClientRect().bottom;
     });
     expect(Math.round(headerGap)).toBe(8);
@@ -529,7 +594,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
       await trigger.click();
       const rows = page.getByRole(preset ? 'option' : name === 'Add frame' ? 'menuitem' : 'menuitemradio');
       await expect(rows.first()).toBeVisible();
-      const menuShadow = await rows.first().evaluate(row => getComputedStyle(row.closest('.pg-menu')).boxShadow);
+      const menuShadow = await rows.first().evaluate(row => getComputedStyle(row.closest('.ui-menu')).boxShadow);
       expect(menuShadow).not.toContain('inset');
       await expect.poll(() => rows.evaluateAll(elements => {
         const bounds = elements.map(element => element.getBoundingClientRect());

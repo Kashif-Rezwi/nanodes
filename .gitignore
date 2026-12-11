@@ -23,3 +23,4 @@ Thumbs.db
 
 # Automated browser verification
 test-results/
+playwright-report/

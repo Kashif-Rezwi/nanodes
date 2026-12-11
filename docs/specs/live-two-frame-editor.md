@@ -1,6 +1,6 @@
 # Live two-frame editor
 
-**Status** — Implemented and verified as the first iteration. The [sequence editor](sequence-editor.md) describes the current playground.
+**Status** — Implemented and verified as the first iteration. The [sequence editor](sequence-editor.md) records the next iteration, and the [playground controller](playground-controller.md) describes the current editor.
 
 ## Goal
 

@@ -28,13 +28,13 @@ ES modules only; no runtime or framework peer dependencies. Use a bundler that r
 
 ## Playground
 
-Open the [playground](https://nanodes.vercel.app/#playground) and choose a starter sequence for text, preset SVG shapes, or a shape with a caption. Select a frame in the strip or use the arrows below the preview to preview and edit it. Use **+** to add a frame and **×** to remove it.
+Open the [playground](https://nanodes.vercel.app/#playground) and choose a starter sequence for text, preset SVG shapes, or a shape with a caption. Select a frame in the strip or use the arrows below the preview to edit it. Use **+** to add a frame and **×** to remove it. Each sequence holds 1–24 frames.
 
-While focus is inside the editor, use **⌘/Ctrl + Z** to undo frame changes and **⌘/Ctrl + Shift + Z** to redo. **Ctrl + Y** also redoes. History includes adding and removing frames, changing their content or settings, and loading a starter.
+While a frame button has focus, use **Alt + Left Arrow** or **Alt + Right Arrow** to move it. Use **⌘/Ctrl + Z** inside the editor to undo and **⌘/Ctrl + Shift + Z** to redo. **Ctrl + Y** also redoes. History includes adding, removing and reordering frames, changing their content or settings, and loading a starter.
 
 Use **Frame** to edit multiline text, a preset or custom SVG path, alignment, scale, and color. **Animation** controls timing and glyph activation. **Appearance** controls display style, glyph size, and glow. Open **Advanced** for grid dimensions, spacing, wrapping, the accessible label, autoplay, and branding. Enter a number in a slider’s readout for a precise value, or double-click to reset it.
 
-**Play sequence** starts at the first frame. Enable **Loop** to repeat or **Autoplay** to start when loading a starter. Clicking the glyph or activating it with Enter or Space selects the next frame. Each frame previews independently, so you can keep editing valid frames while you fix a flagged frame.
+**Play sequence** starts at the first frame. Enable **Loop** to repeat or **Autoplay** to start playback now and when loading another starter. Clicking the glyph or activating it with Enter or Space selects the next frame. With reduced motion, use Previous and Next to step through frames without animation. Each frame previews independently, so you can keep editing valid frames while you fix a flagged frame.
 
 ## Prepare content
 
@@ -80,7 +80,7 @@ Two helpers preserve the original portfolio treatment:
 - `prepareTextFrame(text, options?)` returns a glyph string with the original optical top row and 76-column default. It accepts text layout options plus `columns` and `rows`.
 - `prepareImageFrames(items, document?)` accepts `{ name, svg, color, scaleModifier? }` items and returns the original 38 × 17 SVG/label frames using the shared composer. `svg` is path data, not markup.
 
-Both the default hero helper and text-only `prepareFrames` work during SSR. SVG preparation requires a browser document (optional third argument to `prepareFrames`); importing the modules requires no browser globals. For static markup, place escaped glyph output in a `<pre aria-hidden="true">` with a meaningful plain-text equivalent. Use the matching `.nanodes-text` / `.nanodes-text-art` CSS classes for the original text treatment.
+Both `prepareTextFrame` and text-only `prepareFrames` work during SSR. SVG preparation requires a browser document (optional third argument to `prepareFrames`). Importing the modules requires no browser globals. For static markup, place escaped glyph output in a `<pre aria-hidden="true">` with a meaningful plain-text equivalent. Use the matching `.nanodes-text` / `.nanodes-text-art` CSS classes for the original text treatment.
 
 ## Framework integration
 

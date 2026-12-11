@@ -1,13 +1,13 @@
 import { Fragment } from "react";
 import {
   CodeField,
-  Disclosure,
   MetaLabel,
   SegmentedControl,
   SelectField,
   TextField,
   ToggleRow,
 } from "@/components/ui";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { createFrame, frameModes, starterExamples } from "@/lib/playground";
 import { controlRegistry, type Binding, type Control, type Section } from "@/lib/playground/controlRegistry";
 import { defaults, type Diagnostic, type EditorState, type FrameDraft, type UpdateStrategy } from "@/lib/playground/types";
@@ -133,7 +133,7 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
             {controls.map((control, index) => (
               <Fragment key={control.section === "frame" ? frame?.id + "-" + control.id : control.id}>
                 {index === firstFrameAdvancedIndex && (
-                  <MetaLabel as="div" uppercase className="pg-subheading" role="separator">
+                  <MetaLabel as="div" uppercase className="pg-subheading" role="heading" aria-level={4}>
                     This frame
                   </MetaLabel>
                 )}
@@ -142,7 +142,7 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
             ))}
             {id === "frame" && !frame && <small className="playground-empty">Add a frame to edit its content.</small>}
             {id === "frame" && diagnostic && !controls.some(c => c.id === diagnostic.field) &&
-              <small className="pg-error" role="status">{diagnostic.message}</small>}
+              <small className="ui-error" role="status">{diagnostic.message}</small>}
           </Disclosure>
         );
       })}

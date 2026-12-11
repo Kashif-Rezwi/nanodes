@@ -1,5 +1,7 @@
 # Playground sequence editor
 
+**Status** — Historical delivery record. The [playground controller](playground-controller.md) defines the current 1–24 frame bounds, synchronized playback selection, and reduced-motion behavior.
+
 ## Goal
 
 Give visitors a complete glyph sequence to explore on their first visit. Let them build on the example by changing its content, adding frames, and arranging the order they want to preview.

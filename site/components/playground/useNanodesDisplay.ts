@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { mountDisplay, type DisplayController } from "nanodes";
 import { prepareSequence, type Artwork, type PreviewCache } from "@/lib/playground";

@@ -13,8 +13,8 @@
   /* Borders & focus (WCAG 1.4.11 >= 3:1 for active/control boundaries) */
   --color-border-subtle: #39414f;
   --color-border-shell: #485468;
-  --color-border-strong: #64728a;
-  --color-border-selected: #6f89b4;
+  --color-border-strong: #77849b;
+  --color-border-selected: #7791ba;
   --color-focus: #98b7e4;
 
   /* Ink / Typography */
@@ -60,7 +60,6 @@
   --control-sm: 32px;
   --control-md: 38px;
   --control-lg: 46px;
-  --target-coarse: 44px;
 
   /* Typography */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -78,7 +77,6 @@
 
   /* Motion */
   --duration-fast: 120ms;
-  --duration-base: 200ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --motion-fast: var(--duration-fast) var(--ease-out);
 
@@ -98,6 +96,5 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0s;
-    --duration-base: 0s;
   }
 }

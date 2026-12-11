@@ -47,7 +47,7 @@ export function CodeBlock({
           </MetaLabel>
           <MetaLabel className="code-file-name">{title}</MetaLabel>
         </span>
-        <CopyButton value={code} label={`Copy ${label.toLowerCase()}`} />
+        <CopyButton value={code} label={`Copy ${label}`} />
       </PanelHeader>
       <PanelBody className="code-window-body">
         <pre tabIndex={0} aria-label={label}>

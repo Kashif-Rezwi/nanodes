@@ -76,7 +76,7 @@ Keep package defaults distinct from the editor's starting design. The [public ty
 ## Implementation
 
 1. Keep the sequence strip above the stage, with transport docked inside its lower edge and the inspector alongside. At `≤ 860 px` the inspector stacks below a compact sticky preview stage (falling back to static flow on short viewports).
-2. Use [root design tokens](../../site/app/tokens.css) (aliased by [workbench tokens](../../site/components/playground/playground.tokens.css)), [shared UI primitives](../../site/components/ui/), and [editor controls](../../site/components/playground/primitives/) for geometry, keyboard behavior, readouts and focus treatments.
+2. Use [root design tokens](../../site/app/tokens.css), [shared UI primitives](../../site/components/ui/), and [editor controls](../../site/components/playground/primitives/) for geometry, keyboard behavior, readouts and focus treatments.
 3. Keep document history pure and [display lifecycle](../../site/components/playground/useNanodesDisplay.ts) in the browser. Record the update strategy with each edit so undo and redo use the same update path.
 4. Add an inspector setting by binding a descriptor in the [control registry](../../site/lib/playground/controlRegistry.ts). The renderer groups core controls by section and displays every visible advanced descriptor in the Advanced section. Preparation and mount edits share an 80 ms debounce. Appearance variables and controller updates take effect immediately.
 

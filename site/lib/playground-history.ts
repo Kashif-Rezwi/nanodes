@@ -1,7 +1,7 @@
 import type { EditorState, UpdateStrategy } from "./playground/types";
 
-export const HISTORY_LIMIT = 100;
-export const COALESCE_WINDOW_MS = 500;
+const HISTORY_LIMIT = 100;
+const COALESCE_WINDOW_MS = 500;
 
 interface Entry {
   state: EditorState;

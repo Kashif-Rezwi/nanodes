@@ -28,7 +28,7 @@ export default function Home() {
           </Button>
         </div>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <div className="intro-screen">
           <section className="hero container" aria-labelledby="hero-title">
             <div className="hero-copy">

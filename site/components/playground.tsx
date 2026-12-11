@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useReducer, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { Modal, VisuallyHidden } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { prepareTextFrame } from "nanodes";
@@ -35,6 +35,7 @@ export function Playground() {
   const [feedback, setFeedback] = useState("");
   const nextId = useRef(0);
   const nextFocus = useRef<string | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const preview = useNanodesDisplay(state, history.mountRevision, reduced, id => {
     setFeedback("");
@@ -172,8 +173,22 @@ export function Playground() {
     runHistory(command, event.target instanceof Element ? event.target : null);
   }
 
+  function revealInspectorFocus(event: FocusEvent<HTMLDivElement>) {
+    const target = event.target;
+    const previewStage = stage.current;
+    if (!previewStage || !target.closest(".playground-form") || !target.matches(":focus-visible")) return;
+
+    const stageBounds = previewStage.getBoundingClientRect();
+    const targetBounds = target.getBoundingClientRect();
+    // Native focus scrolling cannot see that the pinned preview covers an onscreen control.
+    if (stageBounds.top <= 0 && targetBounds.top < stageBounds.bottom && targetBounds.bottom > stageBounds.top
+      && getComputedStyle(previewStage).position === "sticky") {
+      window.scrollBy({ top: targetBounds.top - stageBounds.bottom - 8, behavior: "instant" });
+    }
+  }
+
   return (
-    <div className="playground" onKeyDown={handleHistory} onClickCapture={(event) => {
+    <div className="playground" onFocus={revealInspectorFocus} onKeyDown={handleHistory} onClickCapture={(event) => {
       // Keep keyboard shortcuts available after Safari pointer interactions.
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -210,7 +225,6 @@ export function Playground() {
                   id="playground-undo"
                   variant="secondary"
                   size="sm"
-                  className="playground-history-btn"
                   label="Undo"
                   title="Undo (⌘Z)"
                   disabled={!canUndo}
@@ -222,7 +236,6 @@ export function Playground() {
                   id="playground-redo"
                   variant="secondary"
                   size="sm"
-                  className="playground-history-btn"
                   label="Redo"
                   title="Redo (⇧⌘Z)"
                   disabled={!canRedo}
@@ -235,7 +248,7 @@ export function Playground() {
             </div>
           </div>
         </div>
-        <div className="playground-main glyph-renderer" role="group" aria-label="Sequence preview">
+        <div ref={stage} className="playground-main glyph-renderer" role="group" aria-label="Sequence preview">
           <div className="glyph-surface">
             <div ref={preview.host} className="glyph-host" hidden={preview.shownId === null} />
             {!preview.validation && <pre className="glyph-fallback" role="img" aria-label={fallbackText}>{fallback}</pre>}
@@ -280,13 +293,13 @@ export function Playground() {
               >
                 <Icon name="next" />
               </IconButton>
-              <DockDivider className="playground-dock-divider" />
-              <DockReadout className="playground-dock-readout">{readoutText}</DockReadout>
+              <DockDivider />
+              <DockReadout>{readoutText}</DockReadout>
             </Dock>
             <VisuallyHidden className="playground-counter">{progress}</VisuallyHidden>
             <div className="playground-status">
               {error && preview.shownId === selectedId && <div className="playground-notice">Last valid preview</div>}
-              <div className="playground-notice pg-error" role="status">{problem}</div>
+              <div className="playground-notice ui-error" role="status">{problem}</div>
               {reducedBlocked && (
                 <div id="playground-motion-note" className="playground-notice">
                   Reduced motion is on — use Previous or Next to step frames.
@@ -313,15 +326,15 @@ export function Playground() {
         onExitTransitionEnd={() => document.getElementById("playground-starters")?.focus({ preventScroll: true })}
         title="Replace sequence"
         returnFocus={false}
-        classNames={{ content: "pg-popup" }}
+        classNames={{ content: "ui-popup" }}
         centered
       >
         <p>Load the starter example? Your current frames will be replaced.</p>
         <div className="playground-confirm">
-          <Button variant="secondary" size="sm" className="pg-button" data-autofocus onClick={() => setPendingStarter(null)}>
+          <Button variant="secondary" size="sm" data-autofocus onClick={() => setPendingStarter(null)}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" className="pg-button pg-primary" onClick={() => pendingStarter && loadStarter(pendingStarter)}>
+          <Button variant="primary" size="sm" onClick={() => pendingStarter && loadStarter(pendingStarter)}>
             Replace sequence
           </Button>
         </div>

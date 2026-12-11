@@ -7,8 +7,8 @@ import {
   type ReactNode,
 } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
-export type ButtonSize = "xs" | "sm" | "md" | "lg";
+type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 interface SharedButtonProps {
   variant?: ButtonVariant;
@@ -126,7 +126,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ActionBu
   },
 );
 
-export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> {
+interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> {
   label: string;
   variant?: ButtonVariant;
   size?: Extract<ButtonSize, "xs" | "sm" | "md">;

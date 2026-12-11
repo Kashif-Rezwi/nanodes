@@ -8,9 +8,9 @@ export function MetaLabel({
   children,
   ...rest
 }: HTMLAttributes<HTMLElement> & {
-  as?: "span" | "div" | "p";
+  as?: "span" | "div";
   uppercase?: boolean;
-  tone?: "muted" | "brand" | "accent";
+  tone?: "muted" | "brand";
   children: ReactNode;
 }) {
   return (

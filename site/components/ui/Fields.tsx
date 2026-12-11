@@ -30,19 +30,19 @@ export function Field({
   grouped?: boolean;
 }) {
   return (
-    <div className="pg-field">
+    <div className="ui-field">
       {grouped ? (
-        <span className="pg-label" id={id + "-label"}>
+        <span className="ui-label" id={id + "-label"}>
           {label}
         </span>
       ) : (
-        <label className="pg-label" htmlFor={id}>
+        <label className="ui-label" htmlFor={id}>
           {label}
         </label>
       )}
       {children}
       {error ? (
-        <small className="pg-error" id={id + "-error"}>
+        <small className="ui-error" id={id + "-error"}>
           {error}
         </small>
       ) : (
@@ -70,9 +70,9 @@ export function SelectField({
         aria-describedby={describedBy(field)}
         checkIconPosition="right"
         maxDropdownHeight={252}
-        classNames={{ input: "pg-select-trigger", dropdown: "pg-popup pg-menu", option: "pg-option" }}
+        classNames={{ input: "ui-select-trigger", dropdown: "ui-popup ui-menu", option: "ui-option" }}
         comboboxProps={{ offset: 8, resetSelectionOnOptionHover: true }}
-        rightSection={<Icon name="chevron-down" size={14} className="pg-select-chevron" />}
+        rightSection={<Icon name="chevron-down" size={14} className="ui-select-chevron" />}
         rightSectionPointerEvents="none"
         onChange={(next) => {
           if (next !== null) onChange(next);
@@ -86,7 +86,7 @@ export function TextField({ value, onChange, ...field }: StringField) {
   return (
     <Field {...field}>
       <input
-        className="pg-input"
+        className="ui-input"
         id={field.id}
         value={value}
         autoComplete="off"
@@ -102,7 +102,7 @@ export function CodeField({ value, onChange, path = false, ...field }: StringFie
   return (
     <Field {...field}>
       <textarea
-        className="pg-code"
+        className="ui-code"
         id={field.id}
         rows={path ? 3 : 2}
         value={value}

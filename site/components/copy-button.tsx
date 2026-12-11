@@ -5,10 +5,10 @@ import { Button, Icon } from "@/components/ui";
 
 export function CopyButton({
   value,
-  label = "Copy code",
+  label,
 }: {
   value: string;
-  label?: string;
+  label: string;
 }) {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

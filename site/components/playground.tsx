@@ -4,7 +4,7 @@ import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from "rea
 import { Modal, VisuallyHidden } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { prepareTextFrame } from "nanodes";
-import { Button, Dock, DockDivider, DockReadout, Icon, IconButton, Panel } from "@/components/ui";
+import { Button, Dock, DockDivider, DockReadout, Icon, IconButton, MetaLabel, Panel } from "@/components/ui";
 import { createFrame, defaultExample, frameName, starterExamples } from "@/lib/playground";
 import {
   defaults,
@@ -181,7 +181,12 @@ export function Playground() {
         ?? target.closest("label")?.control;
       if (control && event.currentTarget.contains(control)) control.focus({ preventScroll: true });
     }}>
-      <h2 id="playground-title">Playground</h2>
+      <div className="playground-heading">
+        <MetaLabel uppercase className="section-kicker">
+          PLAYGROUND
+        </MetaLabel>
+        <h2 id="playground-title">Compose and preview live.</h2>
+      </div>
       <Panel className="playground-layout">
         <div className="playground-timeline">
           <div className="playground-toolbar">

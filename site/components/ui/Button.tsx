@@ -42,6 +42,29 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ActionBu
 
     if ("href" in rest && typeof rest.href === "string") {
       const { href, onClick, onKeyDown, role, tabIndex, ...anchorProps } = rest;
+      const handleClick =
+        disabled || onClick
+          ? (event: MouseEvent<HTMLAnchorElement>) => {
+              if (disabled) {
+                event.preventDefault();
+                onDisabledClick?.();
+                return;
+              }
+              onClick?.(event);
+            }
+          : undefined;
+      const handleKeyDown =
+        disabled || onKeyDown
+          ? (event: KeyboardEvent<HTMLAnchorElement>) => {
+              if (disabled && (event.key === "Enter" || event.key === " ")) {
+                event.preventDefault();
+                onDisabledClick?.();
+                return;
+              }
+              onKeyDown?.(event);
+            }
+          : undefined;
+
       return (
         <a
           ref={ref as React.Ref<HTMLAnchorElement>}
@@ -52,22 +75,8 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ActionBu
           data-variant={variant}
           data-size={size}
           aria-disabled={disabled || undefined}
-          onClick={(event) => {
-            if (disabled) {
-              event.preventDefault();
-              onDisabledClick?.();
-              return;
-            }
-            onClick?.(event);
-          }}
-          onKeyDown={(event) => {
-            if (disabled && (event.key === "Enter" || event.key === " ")) {
-              event.preventDefault();
-              onDisabledClick?.();
-              return;
-            }
-            onKeyDown?.(event);
-          }}
+          onClick={handleClick}
+          onKeyDown={handleKeyDown}
           {...anchorProps}
         >
           {children}
@@ -76,6 +85,29 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ActionBu
     }
 
     const { type = "button", onClick, onKeyDown, ...buttonProps } = rest as ActionButtonProps;
+    const handleClick =
+      disabled || onClick
+        ? (event: MouseEvent<HTMLButtonElement>) => {
+            if (disabled) {
+              event.preventDefault();
+              onDisabledClick?.();
+              return;
+            }
+            onClick?.(event);
+          }
+        : undefined;
+    const handleKeyDown =
+      disabled || onKeyDown
+        ? (event: KeyboardEvent<HTMLButtonElement>) => {
+            if (disabled && (event.key === "Enter" || event.key === " ")) {
+              event.preventDefault();
+              onDisabledClick?.();
+              return;
+            }
+            onKeyDown?.(event);
+          }
+        : undefined;
+
     return (
       <button
         ref={ref as React.Ref<HTMLButtonElement>}
@@ -84,22 +116,8 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ActionBu
         data-variant={variant}
         data-size={size}
         aria-disabled={disabled || undefined}
-        onClick={(event: MouseEvent<HTMLButtonElement>) => {
-          if (disabled) {
-            event.preventDefault();
-            onDisabledClick?.();
-            return;
-          }
-          onClick?.(event);
-        }}
-        onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
-          if (disabled && (event.key === "Enter" || event.key === " ")) {
-            event.preventDefault();
-            onDisabledClick?.();
-            return;
-          }
-          onKeyDown?.(event);
-        }}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
         {...buttonProps}
       >
         {children}
@@ -134,6 +152,29 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   },
   ref,
 ) {
+  const handleClick =
+    disabled || onClick
+      ? (event: MouseEvent<HTMLButtonElement>) => {
+          if (disabled) {
+            event.preventDefault();
+            onDisabledClick?.();
+            return;
+          }
+          onClick?.(event);
+        }
+      : undefined;
+  const handleKeyDown =
+    disabled || onKeyDown
+      ? (event: KeyboardEvent<HTMLButtonElement>) => {
+          if (disabled && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            onDisabledClick?.();
+            return;
+          }
+          onKeyDown?.(event);
+        }
+      : undefined;
+
   return (
     <button
       ref={ref}
@@ -144,22 +185,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-label={label}
       title={title ?? label}
       aria-disabled={disabled || undefined}
-      onClick={(event) => {
-        if (disabled) {
-          event.preventDefault();
-          onDisabledClick?.();
-          return;
-        }
-        onClick?.(event);
-      }}
-      onKeyDown={(event) => {
-        if (disabled && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          onDisabledClick?.();
-          return;
-        }
-        onKeyDown?.(event);
-      }}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
       {...rest}
     >
       {children}

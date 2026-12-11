@@ -1,4 +1,5 @@
 import { CopyButton } from "./copy-button";
+import { MetaLabel, Panel, PanelBody, PanelHeader } from "./ui";
 
 // The examples are static; highlight their strings and comments without a client-side parser.
 function highlight(line: string) {
@@ -34,29 +35,31 @@ export function CodeBlock({
   label: string;
 }) {
   return (
-    <div
+    <Panel
       className={
         language === "shell" ? "code-window code-window-shell" : "code-window"
       }
     >
-      <div className="code-window-top">
+      <PanelHeader className="code-window-top">
         <span className="code-window-title">
-          <span className="code-file-type" aria-hidden="true">
+          <MetaLabel tone="brand" className="code-file-type" aria-hidden="true">
             {language === "javascript" ? "JS" : ">_"}
-          </span>
-          {title}
+          </MetaLabel>
+          <MetaLabel className="code-file-name">{title}</MetaLabel>
         </span>
         <CopyButton value={code} label={`Copy ${label.toLowerCase()}`} />
-      </div>
-      <pre tabIndex={0} aria-label={label}>
-        <code>
-          {code.split("\n").map((line, index) => (
-            <span className="code-line" key={index}>
-              {language === "javascript" ? highlight(line) : line || " "}
-            </span>
-          ))}
-        </code>
-      </pre>
-    </div>
+      </PanelHeader>
+      <PanelBody className="code-window-body">
+        <pre tabIndex={0} aria-label={label}>
+          <code>
+            {code.split("\n").map((line, index) => (
+              <span className="code-line" key={index}>
+                {language === "javascript" ? highlight(line) : line || " "}
+              </span>
+            ))}
+          </code>
+        </pre>
+      </PanelBody>
+    </Panel>
   );
 }

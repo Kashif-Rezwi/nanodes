@@ -37,7 +37,7 @@ export default function Image() {
         style={{
           fontSize: 88,
           letterSpacing: -5,
-          color: "#a8c2ff",
+          color: "#a9c8ff",
           display: "flex",
         }}
       >

@@ -4,7 +4,7 @@ The product development plan, priorities, and completion criteria for Nanodes. C
 
 ## Current release
 
-[`nanodes@0.1.1`](https://www.npmjs.com/package/nanodes/v/0.1.1) is published and tagged `latest`. The matching [GitHub release](https://github.com/Kashif-Rezwi/nanodes/releases/tag/v0.1.1) and [website](https://nanodes.vercel.app) are live. The npm README, homepage and description are verified against the registry. This documentation-only patch retains the runtime, CSS, declarations and API from `0.1.0`.
+[`nanodes@0.1.2`](https://www.npmjs.com/package/nanodes/v/0.1.2) is published and tagged `latest`. Mounted displays now show the Nanodes attribution badge by default. Pass `branding: false` to hide it for an individual display. The published tarball matched the reviewed artifact and a clean registry install resolved both the JavaScript and CSS exports.
 
 The portfolio pins registry version `0.1.1` in its manifest and lockfile ([integration commit](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/commit/d34e4a8)). Its local vendor archive and duplicated rendering implementation have been removed. Earlier records below describe the state at each release.
 
@@ -42,6 +42,8 @@ Current test scope and manual review requirements are in [development](developme
 ## Library website
 
 The separate Next.js app is the only playground. Its implementation is described in [architecture](architecture.md#website); local commands and verification are in [development](development.md).
+
+The [v2 product plan](specs/v2-phase.md) sequences the live editor, reuse and sharing, landing-page use-case gallery, and launch work.
 
 ## Initial development phases (completed)
 

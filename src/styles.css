@@ -119,13 +119,19 @@
 
 .nanodes-display > .nanodes-branding {
   --nanodes-branding-reveal: 155ms cubic-bezier(0.22, 1, 0.36, 1);
-  --nanodes-branding-expanded-width: 104px;
+  --nanodes-branding-expanded-width: max(100px, 6.25rem);
+  --nanodes-branding-hit-size: 44px;
+  --nanodes-branding-edge: var(--nanodes-branding-inset, 26px);
+  --nanodes-branding-padding: 8px;
+  --nanodes-branding-mark-size: 16px;
+  --nanodes-branding-mark-inset: 6px;
+  --nanodes-branding-pill-height: calc(var(--nanodes-branding-mark-size) + 2 * var(--nanodes-branding-mark-inset));
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: clamp(0px, calc(100% - var(--nanodes-branding-expanded-width)), var(--nanodes-branding-edge));
+  bottom: clamp(0px, calc(100% - var(--nanodes-branding-hit-size)), var(--nanodes-branding-edge));
   z-index: 2;
-  width: 44px;
-  height: 44px;
+  width: var(--nanodes-branding-hit-size);
+  height: var(--nanodes-branding-hit-size);
   max-width: 100%;
   max-height: 100%;
   box-sizing: border-box;
@@ -145,7 +151,7 @@
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 24px;
+  height: var(--nanodes-branding-pill-height);
   max-height: 100%;
   border-radius: 999px;
   transition: background-color 155ms ease;
@@ -153,35 +159,38 @@
 
 .nanodes-branding-mark {
   position: absolute;
-  right: 6px;
-  bottom: 2px;
+  /* At 16px the mark has 2px of internal whitespace on each side. */
+  right: clamp(0px, calc(100% - var(--nanodes-branding-mark-size)), var(--nanodes-branding-mark-inset));
+  bottom: clamp(0px, calc((100% - var(--nanodes-branding-mark-size)) / 2), var(--nanodes-branding-mark-inset));
+  width: var(--nanodes-branding-mark-size);
+  height: var(--nanodes-branding-mark-size);
   max-width: 100%;
-  max-height: calc(100% - 4px);
+  max-height: 100%;
 }
 
 .nanodes-branding-label {
   position: absolute;
-  right: 32px;
+  left: var(--nanodes-branding-padding);
+  right: calc(var(--nanodes-branding-mark-size) + var(--nanodes-branding-mark-inset) + 4px);
   bottom: 0;
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 24px;
+  height: var(--nanodes-branding-pill-height);
   max-height: 100%;
   color: CanvasText;
   color: light-dark(#312653, #f3efff);
   font: 600 0.75rem/1 system-ui, sans-serif;
   direction: ltr;
   white-space: nowrap;
+  overflow: hidden;
   visibility: hidden;
   opacity: 0;
   transform: translateX(4px);
   transition: opacity 140ms ease, transform var(--nanodes-branding-reveal);
 }
 
-.nanodes-text .nanodes-branding-label {
-  font-size: 0.6875rem;
-}
+.nanodes-branding-label svg { flex: none; }
 
 @media (any-hover: hover) {
   .nanodes-display > .nanodes-branding:hover { width: var(--nanodes-branding-expanded-width); }

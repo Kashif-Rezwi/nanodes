@@ -29,7 +29,7 @@ The text and image helpers preserve the original presets through shared preparat
 
 The controller snapshots frames/options and owns only the DOM it creates inside the host. `destroy` removes owned DOM and scheduled work, listeners, and observers, and is safe to repeat. Framework lifecycle recipes are in the [integration guide](integrations.md).
 
-The display root holds the glyph control and, by default, a sibling attribution link. Glyph events stay on the control and the badge uses native link activation. The badge embeds the site's block-letter N path and uses the distributed stylesheet for its placement, label, and focus treatment.
+The display root holds the glyph control and, by default, a sibling attribution link. Glyph events stay on the control and the badge uses native link activation. The badge embeds the site's block-letter N path. The distributed stylesheet owns its inset, padding, and hover and focus states.
 
 Manual pause persists across events, while an active visible transition may finish. With default options, hover/focus hold autoplay and hidden/offscreen displays settle and suspend work. Reduced motion settles transitions and disables autoplay; resuming autoplay waits a fresh interval. Transition changes preserve selection, and interruptions start from the visible frame. Accessible labels describe content while shimmer characters remain hidden from assistive technology. Hosts supply layout and scoped styling variables.
 
@@ -37,11 +37,15 @@ Manual pause persists across events, while an active visible transition may fini
 
 The independent `site/` Next.js App Router app is statically exported. React, Mantine, and fonts are website dependencies; the library has zero runtime or framework peer dependencies.
 
-- `site/app/` contains landing content, global styles, metadata, icons, social image, robots, and sitemap routes.
-- `site/components/glyph-display.tsx` mounts the compiled library on the client and destroys it during cleanup; `site/components/playground.tsx` supplies text, SVG-only, and combined controls.
-- Two bounded SVG frame sets are reused. Playback/transition changes update the controller without resampling or remounting; content changes rebuild the display.
+- `site/app/` contains landing content, [cascade layer order](../site/app/layers.css), [design tokens](../site/app/tokens.css), layered [global styles](../site/app/globals.css) (`@layer mantine, tokens, base, library, primitives, sections`), metadata, icons, social image, robots, and sitemap routes.
+- [Shared UI primitives](../site/components/ui/) use `ui-*` classes and read the root design tokens directly. The playground reads the same tokens and uses `pg-*` for editor-specific controls.
+- The hero in [site/components/glyph-display.tsx](../site/components/glyph-display.tsx) mounts a cached preset sequence over a radial-faded dot-grid backdrop and pairs glyph input with a synchronized transport dock for user-initiated stepping and playback. The playground in [site/components/playground.tsx](../site/components/playground.tsx) owns an ordered list of 1–24 drafts with stable IDs, roving-`tabindex` frame tabs, a responsive sticky preview stage at `≤ 860 px`, and a shared frame inspector.
+- [Editor types](../site/lib/playground/types.ts) hold ordered content nodes with stable IDs. Changing mode parks inactive nodes so each mode retains its content. [History](../site/lib/playground-history.ts) records frame and settings edits along with their update strategy, coalescing rapid consecutive edits within 500 ms (up to 100 entries). Navigation updates selection without adding an undo entry.
+- [The registry](../site/lib/playground/controlRegistry.ts) binds each control to a typed value, visibility rule, inspector section, tier, and update strategy. [The inspector](../site/components/playground/Inspector.tsx) renders matching descriptors through the shared UI primitives and [editor-specific controls](../site/components/playground/primitives/).
+- [Frame preparation](../site/lib/playground.ts) validates each draft independently, caches its artwork and centers accepted frames on a common grid. An invalid draft may reuse its last successful artwork when it fits the current dimensions.
+- [The display bridge](../site/components/playground/useNanodesDisplay.ts) applies color, size, and glow to the host and debounces preparation and mount edits by 80 ms. The website owns the playback clock and calls `show(index)` for each step. Glyph input, timed advances and transport share the editor selection. Hover, focus, document visibility, intersection and motion preferences suspend the clock.
 - The static wordmark uses pure text preparation; the social card renders those rows as vectors. The favicon and inline mark share the block-letter N.
-- Geometric samples live in `site/lib/content.ts`. Portfolio technology-brand paths stay with the consumer, which supplies and licenses its own assets.
+- Geometric samples live in `site/lib/content.ts` and the playground model. Portfolio technology-brand paths stay with the consumer, which supplies and licenses its own assets.
 - A TypeScript alias resolves `nanodes` to local `dist/`. Library compilation precedes website start/check/build. The website is the only playground and stays outside the npm package.
 
 ## Build and distribution
@@ -50,6 +54,6 @@ The independent `site/` Next.js App Router app is statically exported. React, Ma
 
 The package exports the ESM/types entry and `nanodes/styles.css`. Its allowlist ships `dist/`, the changelog, and consumer integration guide, alongside standard metadata, README, and license. Internal workflow files, website assets, and tests are excluded. `prepack` rebuilds for standalone packing.
 
-`scripts/serve.mjs` serves the browser-test fixture on port 4173, separate from the website. CI uses the [shared verification command](development.md#verification). Vercel serves static `site/out/`; production website configuration is in the [README](../README.md#website-development).
+`scripts/serve.mjs` serves the library browser-test fixture and `dist/` on port 4173. With `--site`, it serves the built website on port 4174. CI uses the [shared verification command](development.md#verification). Vercel serves static `site/out/`. The [README](../README.md#website-development) describes production configuration.
 
 Extend the architecture for concrete product requirements; defer generic scene graphs, framework wrappers, workers, GPU rendering, and raster-image sampling until needed.

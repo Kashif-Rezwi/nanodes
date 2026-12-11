@@ -3,25 +3,8 @@ import { Mark } from "@/components/brand-mark";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { Playground } from "@/components/playground";
 import { CodeBlock } from "@/components/code-block";
+import { Button, Icon, MetaLabel } from "@/components/ui";
 import { docs, example, packageUrl, repository, setupCommands } from "@/lib/content";
-
-function ArrowRight() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M5 12h14m-5-5 5 5-5 5" />
-    </svg>
-  );
-}
 
 export default function Home() {
   return (
@@ -31,25 +14,28 @@ export default function Home() {
           <Brand />
           <nav aria-label="Main navigation">
             <a href="#playground">Playground</a>
-            <a href="#how-it-works">How it works</a>
+            <a href="#how-it-works" data-nav-secondary>How it works</a>
+            <a href={packageUrl} data-nav-secondary>npm</a>
             <a href={repository}>GitHub</a>
           </nav>
-          <a
-            className="button button-small button-outline nav-docs"
+          <Button
             href={docs}
+            variant="secondary"
+            size="md"
+            className="nav-docs"
           >
-            Documentation <ArrowRight />
-          </a>
+            Documentation <Icon name="arrow-right" />
+          </Button>
         </div>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <div className="intro-screen">
           <section className="hero container" aria-labelledby="hero-title">
             <div className="hero-copy">
-              <span className="eyebrow">
-                <Mark className="hero-brand-mark" size={18} />
+              <MetaLabel uppercase className="eyebrow">
+                <Mark className="hero-brand-mark" size={16} />
                 GLYPH ANIMATION FOR THE WEB
-              </span>
+              </MetaLabel>
               <h1 id="hero-title">
                 Small glyphs.
                 <br />
@@ -60,16 +46,16 @@ export default function Home() {
                 them with a few lines of JavaScript.
               </p>
               <div className="hero-actions">
-                <a className="button button-primary" href="#playground">
-                  Try the playground <ArrowRight />
-                </a>
+                <Button href="#playground" variant="primary" size="lg">
+                  Try the playground <Icon name="arrow-right" />
+                </Button>
                 <a className="text-link" href={docs}>
-                  Read the docs <ArrowRight />
+                  Read the docs <Icon name="arrow-right" />
                 </a>
               </div>
             </div>
             <div className="hero-specimen">
-              <GlyphDisplay hero />
+              <GlyphDisplay />
             </div>
           </section>
           <section
@@ -104,19 +90,21 @@ export default function Home() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">HOW IT WORKS</span>
+              <MetaLabel uppercase className="section-kicker">
+                HOW IT WORKS
+              </MetaLabel>
               <h2 id="how-title">From content to motion.</h2>
             </div>
             <a className="text-link" href={`${repository}#prepare-content`}>
-              Explore the API <ArrowRight />
+              Explore the API <Icon name="arrow-right" />
             </a>
           </div>
           <div className="how-layout">
             <ol className="how-steps">
               <li>
-                <span className="step-number" aria-hidden="true">
+                <MetaLabel tone="brand" className="step-number" aria-hidden="true">
                   01
-                </span>
+                </MetaLabel>
                 <div>
                   <h3>Prepare your frames</h3>
                   <p>
@@ -126,9 +114,9 @@ export default function Home() {
                 </div>
               </li>
               <li>
-                <span className="step-number" aria-hidden="true">
+                <MetaLabel tone="brand" className="step-number" aria-hidden="true">
                   02
-                </span>
+                </MetaLabel>
                 <div>
                   <h3>Mount your display</h3>
                   <p>
@@ -138,9 +126,9 @@ export default function Home() {
                 </div>
               </li>
               <li>
-                <span className="step-number" aria-hidden="true">
+                <MetaLabel tone="brand" className="step-number" aria-hidden="true">
                   03
-                </span>
+                </MetaLabel>
                 <div>
                   <h3>Make it move</h3>
                   <p>
@@ -171,7 +159,9 @@ export default function Home() {
           aria-labelledby="start-title"
         >
           <div className="get-started-copy">
-            <span className="section-kicker">GET STARTED</span>
+            <MetaLabel uppercase className="section-kicker">
+              GET STARTED
+            </MetaLabel>
             <h2 id="start-title">
               Bring glyphs
               <br />
@@ -181,11 +171,11 @@ export default function Home() {
               Install Nanodes, add your content, and create your first display.
             </p>
             <div className="hero-actions">
-              <a className="button button-primary" href={docs}>
-                Read the docs <ArrowRight />
-              </a>
+              <Button href={docs} variant="primary" size="lg">
+                Read the docs <Icon name="arrow-right" />
+              </Button>
               <a className="text-link" href={repository}>
-                View source <ArrowRight />
+                View source <Icon name="arrow-right" />
               </a>
             </div>
           </div>

@@ -163,16 +163,18 @@ for (const colorScheme of ['light', 'dark']) {
       const restingMark = await mark.boundingBox();
 
       const linkBounds = await link.boundingBox();
+      const rightInset = Math.min(26, Math.max(0, bounds.width - 100));
+      const bottomInset = Math.min(26, Math.max(0, bounds.height - 44));
       expect(linkBounds.width).toBe(44);
       if (variant === 'image') {
         // WebKit loses the glow's flex centering if it lives inside the glyph grid.
         await expect(display.locator('.nanodes-display > .nanodes-ambient-glow')).toHaveCount(1);
         expect(linkBounds.height).toBe(44);
       }
-      expect(linkBounds.x + linkBounds.width).toBeCloseTo(bounds.x + bounds.width);
-      expect(linkBounds.y + linkBounds.height).toBeCloseTo(bounds.y + bounds.height);
+      expect(bounds.x + bounds.width - linkBounds.x - linkBounds.width).toBeCloseTo(rightInset);
+      expect(bounds.y + bounds.height - linkBounds.y - linkBounds.height).toBeCloseTo(bottomInset);
       await link.hover();
-      await expect(link).toHaveCSS('width', '104px');
+      await expect(link).toHaveCSS('width', '100px');
       await expect(link).toHaveCSS('border-top-width', '0px');
       const hoverBackground = await link.evaluate(element => getComputedStyle(element, '::before').backgroundColor);
       expect(hoverBackground).not.toBe(restingBackground);
@@ -181,14 +183,18 @@ for (const colorScheme of ['light', 'dark']) {
       expect(await mark.boundingBox()).toEqual(restingMark);
       const expandedBounds = await link.boundingBox();
       const labelBounds = await label.boundingBox();
+      const arrowBounds = await arrow.boundingBox();
+      const markBounds = await mark.locator('path').boundingBox();
       expect(expandedBounds.x).toBeGreaterThanOrEqual(bounds.x);
-      expect(expandedBounds.x + expandedBounds.width).toBeCloseTo(bounds.x + bounds.width);
-      expect(labelBounds.x).toBeGreaterThanOrEqual(expandedBounds.x);
+      expect(bounds.x + bounds.width - expandedBounds.x - expandedBounds.width).toBeCloseTo(rightInset);
+      expect(labelBounds.x - expandedBounds.x).toBeCloseTo(8);
+      expect(expandedBounds.x + expandedBounds.width - markBounds.x - markBounds.width).toBeCloseTo(8, 0);
+      expect(markBounds.y + markBounds.height / 2).toBeCloseTo(arrowBounds.y + arrowBounds.height / 2, 0);
       expect(labelBounds.x + labelBounds.width).toBeLessThan(restingMark.x);
       expect(labelBounds.y).toBeGreaterThanOrEqual(expandedBounds.y);
       expect(labelBounds.y + labelBounds.height).toBeLessThanOrEqual(expandedBounds.y + expandedBounds.height);
       await label.hover();
-      await expect(link).toHaveCSS('width', '104px');
+      await expect(link).toHaveCSS('width', '100px');
 
       await page.mouse.move(300, 25);
       await expect(link).toHaveCSS('width', '44px');
@@ -197,7 +203,7 @@ for (const colorScheme of ['light', 'dark']) {
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
       await expect(arrow).toBeVisible();
-      await expect(link).toHaveCSS('width', '104px');
+      await expect(link).toHaveCSS('width', '100px');
       await expect(link).toHaveCSS('outline-style', 'none');
       const focusBackground = await link.evaluate(element => getComputedStyle(element, '::before').backgroundColor);
       expect(focusBackground).not.toBe(restingBackground);

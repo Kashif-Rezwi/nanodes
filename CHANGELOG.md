@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-04
 
 - Mounted image and text displays now include the Nanodes attribution badge by default. Pass `branding: false` to `mountDisplay()` to hide it for an individual display.
+- Interactive glyph displays show a visible keyboard focus indicator.
 
 ## 0.1.1 — 2026-11-21
 

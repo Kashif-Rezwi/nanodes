@@ -1,6 +1,6 @@
 {
   "name": "nanodes",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Animated glyph text and SVG silhouettes for the web. Zero runtime dependencies.",
   "type": "module",
   "license": "MIT",

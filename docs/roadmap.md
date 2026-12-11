@@ -4,7 +4,7 @@ The product development plan, priorities, and completion criteria for Nanodes. C
 
 ## Current release
 
-[`nanodes@0.1.2`](https://www.npmjs.com/package/nanodes/v/0.1.2) is published and tagged `latest`. Mounted displays now show the Nanodes attribution badge by default. Pass `branding: false` to hide it for an individual display. The published tarball matched the reviewed artifact and a clean registry install resolved both the JavaScript and CSS exports.
+[`nanodes@0.1.3`](https://www.npmjs.com/package/nanodes/v/0.1.3) is published and tagged `latest`. It refines how the Explore badge fits in compact image and text displays. Pass `branding: false` to hide the badge for an individual display. The published tarball matched the reviewed artifact and a clean registry install resolved both the JavaScript and CSS exports.
 
 The portfolio pins registry version `0.1.1` in its manifest and lockfile ([integration commit](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/commit/d34e4a8)). Its local vendor archive and duplicated rendering implementation have been removed. Earlier records below describe the state at each release.
 

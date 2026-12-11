@@ -346,6 +346,16 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
     await showStage();
     await expect(glyph(page)).toBeInViewport();
     await frameButton(page, 'Play sequence').click();
+    await page.mouse.move(0, 0);
+    const surfaceBefore = await page.locator('.playground-main .glyph-surface').boundingBox();
+    const dockBefore = await page.locator('.playground-dock').boundingBox();
+    await glyph(page).hover();
+    await expect(page.locator('.playground-status')).toContainText('Paused while inspecting preview.');
+    const surfaceDuring = await page.locator('.playground-main .glyph-surface').boundingBox();
+    const dockDuring = await page.locator('.playground-dock').boundingBox();
+    expect(surfaceDuring.height).toBe(surfaceBefore.height);
+    expect(dockDuring.y).toBe(dockBefore.y);
+    await page.mouse.move(0, 0);
     await expect(frameButton(page, 'Frame 2: ATLAS')).toHaveAttribute('aria-pressed', 'true');
     await frameButton(page, 'Pause').click();
     await page.waitForTimeout(600);

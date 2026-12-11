@@ -93,10 +93,11 @@
 }
 
 .playground-actions {
+  position: relative;
   display: grid;
   justify-items: center;
   min-width: 0;
-  padding: var(--pg-gap) var(--pg-stage-inset) var(--pg-stage-inset);
+  padding: var(--pg-gap) var(--pg-stage-inset) 28px;
 }
 
 .playground-dock .playground-play:not(:disabled, [aria-disabled="true"]) {
@@ -105,14 +106,24 @@
 }
 
 .playground-status {
-  font: 11px/16px var(--pg-mono);
+  position: absolute;
+  inset-inline: var(--pg-stage-inset);
+  top: calc(100% - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  font: 11px/15px var(--pg-mono);
   font-variant-numeric: tabular-nums;
   color: var(--pg-text-muted);
   text-align: center;
 }
 
-.playground-status:has(.playground-notice:not(:empty)) {
-  margin-block-start: 4px;
+.playground-notice:not(:empty) + .playground-notice:not(:empty)::before {
+  content: "·";
+  margin-inline: 6px;
+  color: var(--pg-text-muted);
 }
 
 .playground-status .pg-error:not(:empty) {

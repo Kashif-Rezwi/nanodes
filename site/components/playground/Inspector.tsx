@@ -1,14 +1,19 @@
 import { Fragment } from "react";
+import {
+  CodeField,
+  Disclosure,
+  MetaLabel,
+  SegmentedControl,
+  SelectField,
+  TextField,
+  ToggleRow,
+} from "@/components/ui";
 import { createFrame, frameModes, starterExamples } from "@/lib/playground";
 import { controlRegistry, type Binding, type Control, type Section } from "@/lib/playground/controlRegistry";
 import { defaults, type Diagnostic, type EditorState, type FrameDraft, type UpdateStrategy } from "@/lib/playground/types";
 import { FrameTypeIcon } from "./FrameTypeIcon";
-import { CodeField, SelectField, TextField } from "./primitives/Fields";
 import { ColorSwatchPicker } from "./primitives/ColorSwatchPicker";
-import { InspectorSection } from "./primitives/InspectorSection";
 import { ScrubberSlider } from "./primitives/ScrubberSlider";
-import { SegmentedControl } from "./primitives/SegmentedControl";
-import { ToggleRow } from "./primitives/ToggleRow";
 
 type Change = (state: EditorState, strategy: UpdateStrategy, coalesceKey?: string) => void;
 interface FieldContext {
@@ -115,7 +120,7 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
             : "Applies to all frames";
 
         return (
-          <InspectorSection
+          <Disclosure
             key={id}
             title={title}
             open={expanded[id]}
@@ -128,7 +133,9 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
             {controls.map((control, index) => (
               <Fragment key={control.section === "frame" ? frame?.id + "-" + control.id : control.id}>
                 {index === firstFrameAdvancedIndex && (
-                  <div className="pg-subheading" role="separator">This frame</div>
+                  <MetaLabel as="div" uppercase className="pg-subheading" role="separator">
+                    This frame
+                  </MetaLabel>
                 )}
                 <RegistryField control={control} {...context} />
               </Fragment>
@@ -136,7 +143,7 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
             {id === "frame" && !frame && <small className="playground-empty">Add a frame to edit its content.</small>}
             {id === "frame" && diagnostic && !controls.some(c => c.id === diagnostic.field) &&
               <small className="pg-error" role="status">{diagnostic.message}</small>}
-          </InspectorSection>
+          </Disclosure>
         );
       })}
     </aside>

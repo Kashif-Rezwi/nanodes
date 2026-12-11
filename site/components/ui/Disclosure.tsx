@@ -1,11 +1,13 @@
 import { useId, type ReactNode } from "react";
 import { VisuallyHidden } from "@mantine/core";
+import { Button } from "./Button";
+import { Icon } from "./Icon";
 
-export function InspectorSection({
+export function Disclosure({
   title,
   open,
   onToggle,
-  modified,
+  modified = false,
   detail,
   spokenDetail,
   onReset,
@@ -14,7 +16,7 @@ export function InspectorSection({
   title: string;
   open: boolean;
   onToggle: () => void;
-  modified: boolean;
+  modified?: boolean;
   detail?: string;
   spokenDetail?: string;
   onReset?: () => void;
@@ -34,10 +36,14 @@ export function InspectorSection({
           aria-describedby={description ? descId : undefined}
           onClick={onToggle}
         >
-          <span className="pg-chevron" aria-hidden="true" />
+          <Icon name="chevron-right" size={14} className="pg-chevron" />
           {title}
           {modified && <span className="pg-override" aria-hidden="true" title="Modified settings" />}
-          {detail && <span className="pg-detail" aria-hidden="true">{detail}</span>}
+          {detail && (
+            <span className="pg-detail" aria-hidden="true">
+              {detail}
+            </span>
+          )}
         </button>
       </h3>
       {description && <VisuallyHidden id={descId}>{description}</VisuallyHidden>}
@@ -45,9 +51,9 @@ export function InspectorSection({
         <div className="pg-section-body">
           {children}
           {modified && onReset && (
-            <button type="button" className="pg-section-reset" onClick={onReset}>
+            <Button variant="secondary" size="xs" className="pg-section-reset" onClick={onReset}>
               Reset {title.toLowerCase()} defaults
-            </button>
+            </Button>
           )}
         </div>
       </div>

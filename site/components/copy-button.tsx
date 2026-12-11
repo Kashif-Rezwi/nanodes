@@ -1,6 +1,7 @@
 "use client";
+
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@mantine/core";
+import { Button, Icon } from "@/components/ui";
 
 export function CopyButton({
   value,
@@ -28,43 +29,23 @@ export function CopyButton({
     }
     timer.current = setTimeout(() => setStatus("idle"), 2400);
   }
+
   const text =
     status === "copied"
       ? "Copied"
       : status === "error"
         ? "Select code"
         : "Copy";
+
   return (
     <Button
+      variant="secondary"
+      size="xs"
       className="copy-button"
-      variant="subtle"
-      size="compact-sm"
-      type="button"
       aria-label={status === "idle" ? label : text}
       onClick={copy}
-      leftSection={
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          {status === "copied" ? (
-            <path d="m4 10 4 4 8-8" />
-          ) : (
-            <>
-              <rect x="7" y="7" width="10" height="10" rx="2" />
-              <path d="M12 4V3H3v9h1" />
-            </>
-          )}
-        </svg>
-      }
     >
+      <Icon name={status === "copied" ? "check" : "copy"} size={14} />
       <span role="status">{text}</span>
     </Button>
   );

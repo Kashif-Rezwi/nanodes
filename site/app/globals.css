@@ -1,5 +1,6 @@
 @import "../../dist/styles.css";
 @import "./tokens.css";
+@import "../components/ui/ui.css";
 @import "../components/playground/playground.css";
 
 :root {
@@ -390,15 +391,7 @@ pre {
   font-size: var(--text-2xs);
 }
 .copy-button {
-  min-height: var(--control-sm);
-  min-width: 76px;
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  padding-inline: 8px;
-}
-.copy-button:hover {
-  color: var(--color-text-primary);
-  background: var(--color-surface-hover);
+  min-width: 78px;
 }
 .code-window pre {
   overflow-x: auto;

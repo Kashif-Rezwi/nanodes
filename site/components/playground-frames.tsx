@@ -2,13 +2,14 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CheckIcon, Menu, VisuallyHidden } from "@mantine/core";
+import { Button, Icon, IconButton } from "@/components/ui";
 import { frameModes, frameName, starterExamples } from "@/lib/playground";
 import { MAX_FRAMES, type Diagnostic, type FrameDraft, type FrameMode, type StarterId } from "@/lib/playground/types";
 import { FrameTypeIcon } from "./playground/FrameTypeIcon";
 import styles from "./playground-frames.module.css";
 
 const menuClassNames = { dropdown: "pg-popup pg-menu", item: "pg-option" };
-const addMotion = { duration: 120, easing: "ease-out" };
+const addMotion = { duration: 120, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" };
 
 interface StarterExamplesProps {
   activeId: StarterId;
@@ -28,20 +29,18 @@ export function StarterExamples({ activeId, onLoad }: StarterExamplesProps) {
       }}
       checkIcon={<CheckIcon size={12} />} withInitialFocusPlaceholder={false}>
       <Menu.Target>
-        <button ref={trigger} className={styles.starters} type="button" aria-label="Starter examples" title="Starter examples">
-          <svg className={styles.starterIcon} aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"
-            fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
-            <rect x="2" y="2" width="5" height="5" rx="1" />
-            <rect x="9" y="2" width="5" height="5" rx="1" />
-            <rect x="2" y="9" width="5" height="5" rx="1" />
-            <rect x="9" y="9" width="5" height="5" rx="1" />
-          </svg>
+        <Button
+          ref={trigger}
+          variant="secondary"
+          size="sm"
+          className={styles.starters}
+          aria-label="Starter examples"
+          title="Starter examples"
+        >
+          <Icon name="grid" className={styles.starterIcon} />
           <span className={styles.starterLabel}>Starter examples</span>
-          <svg className={styles.starterChevron} aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-            strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m4 6 4 4 4-4" />
-          </svg>
-        </button>
+          <Icon name="chevron-down" size={14} className={styles.starterChevron} />
+        </Button>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.RadioGroup value={activeId}>
@@ -226,10 +225,7 @@ export function PlaygroundFrames({
                   onClick={() => onRemove(frame.id)}
                 >
                   <span className={styles.number} aria-hidden="true">{numberText}</span>
-                  <svg className={styles.removeIcon} aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"
-                    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                    <path d="m4 4 8 8M12 4l-8 8" />
-                  </svg>
+                  <Icon name="close" size={14} className={styles.removeIcon} />
                 </button>
               ) : (
                 <span className={styles.numberSlot} aria-hidden="true">
@@ -267,19 +263,17 @@ function AddFrameMenu({
 
   if (!canAdd) {
     return (
-      <button
-        type="button"
+      <IconButton
+        variant="secondary"
+        size="sm"
         className={styles.add}
-        aria-label="Add frame"
-        aria-disabled="true"
+        label="Add frame"
         title={`Maximum of ${MAX_FRAMES} frames reached`}
-        onClick={onLimitReached}
+        disabled
+        onDisabledClick={onLimitReached}
       >
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-          strokeWidth="1.5" strokeLinecap="round">
-          <path d="M8 4v8M4 8h8" />
-        </svg>
-      </button>
+        <Icon name="plus" />
+      </IconButton>
     );
   }
 
@@ -300,12 +294,9 @@ function AddFrameMenu({
       }}
     >
       <Menu.Target>
-        <button ref={trigger} type="button" className={styles.add} aria-label="Add frame" title="Add frame">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-            strokeWidth="1.5" strokeLinecap="round">
-            <path d="M8 4v8M4 8h8" />
-          </svg>
-        </button>
+        <IconButton ref={trigger} variant="secondary" size="sm" className={styles.add} label="Add frame">
+          <Icon name="plus" />
+        </IconButton>
       </Menu.Target>
       <Menu.Dropdown>
         {frameModes.map(({ value, label }, index) => (

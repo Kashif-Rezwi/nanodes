@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
+import { describedBy, Icon, IconButton, type FieldProps } from "@/components/ui";
 import { historyCommand } from "@/lib/playground-history";
 import type { SliderRange } from "@/lib/playground/types";
-import { describedBy, type FieldProps } from "./Fields";
 
 function formatDisplayUnit(value: number, unit: string) {
   if (Math.abs(value) === 1) {
@@ -61,21 +61,19 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
       </label>
       <div className="pg-scrubber-controls">
         {modified && (
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="xs"
             className="pg-reset-value"
-            aria-label={`Reset ${field.label}`}
+            label={`Reset ${field.label}`}
             title={`Reset to ${defaultValue.toFixed(digits)} ${formatDisplayUnit(defaultValue, unit)}`}
             onClick={() => {
               setDraft(null);
               onChange(defaultValue);
             }}
           >
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-              strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3.5 6.5h6a3.25 3.25 0 1 1 0 6.5H6M5.75 4.25 3.5 6.5l2.25 2.25" />
-            </svg>
-          </button>
+            <Icon name="reset" size={14} />
+          </IconButton>
         )}
         <div className="pg-readout">
           <input

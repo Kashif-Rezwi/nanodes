@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { historyCommand } from "@/lib/playground-history";
-import { describedBy, Field, type FieldProps } from "./Fields";
+import { describedBy, Field, type FieldProps } from "@/components/ui";
 
 const swatches = [
   ["Phosphor", "#a9c8ff"], ["Lilac", "#c5baff"], ["Mint", "#a7deca"],

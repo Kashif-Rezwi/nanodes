@@ -4,6 +4,7 @@ import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from "rea
 import { Modal, VisuallyHidden } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { prepareTextFrame } from "nanodes";
+import { Button, Dock, DockDivider, DockReadout, Icon, IconButton, Panel } from "@/components/ui";
 import { createFrame, defaultExample, frameName, starterExamples } from "@/lib/playground";
 import {
   defaults,
@@ -21,24 +22,6 @@ import { PlaygroundFrames, StarterExamples } from "./playground-frames";
 
 const fallbackText = frameName(defaultExample.frames[0]);
 const fallback = prepareTextFrame(fallbackText, { columns: defaults.columns, align: "center" });
-
-const playbackPaths = {
-  previous: "m10 4-4 4 4 4",
-  play: "M5.5 4.25 11.75 8 5.5 11.75Z",
-  pause: "M6 4.5v7m4-7v7",
-  next: "m6 4 4 4-4 4",
-  undo: "M3.5 6.5h6a3.25 3.25 0 1 1 0 6.5H6M5.75 4.25 3.5 6.5l2.25 2.25",
-  redo: "M12.5 6.5h-6a3.25 3.25 0 1 0 0 6.5H10M10.25 4.25 12.5 6.5l-2.25 2.25",
-};
-
-function PlaybackIcon({ name }: { name: keyof typeof playbackPaths }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-      strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={playbackPaths[name]} />
-    </svg>
-  );
-}
 
 export function Playground() {
   const [history, dispatch] = useReducer(editorHistoryReducer, {
@@ -199,7 +182,7 @@ export function Playground() {
       if (control && event.currentTarget.contains(control)) control.focus({ preventScroll: true });
     }}>
       <h2 id="playground-title">Playground</h2>
-      <div className="playground-layout">
+      <Panel className="playground-layout">
         <div className="playground-timeline">
           <div className="playground-toolbar">
             <PlaygroundFrames
@@ -218,28 +201,30 @@ export function Playground() {
             />
             <div className="playground-toolbar-actions">
               <div className="playground-history" role="group" aria-label="History">
-                <button
+                <IconButton
                   id="playground-undo"
-                  type="button"
+                  variant="secondary"
+                  size="sm"
                   className="playground-history-btn"
-                  aria-label="Undo"
+                  label="Undo"
                   title="Undo (⌘Z)"
-                  aria-disabled={!canUndo || undefined}
-                  onClick={(event) => { if (canUndo) runHistory("undo", event.currentTarget); }}
+                  disabled={!canUndo}
+                  onClick={(event) => runHistory("undo", event.currentTarget)}
                 >
-                  <PlaybackIcon name="undo" />
-                </button>
-                <button
+                  <Icon name="undo" />
+                </IconButton>
+                <IconButton
                   id="playground-redo"
-                  type="button"
+                  variant="secondary"
+                  size="sm"
                   className="playground-history-btn"
-                  aria-label="Redo"
+                  label="Redo"
                   title="Redo (⇧⌘Z)"
-                  aria-disabled={!canRedo || undefined}
-                  onClick={(event) => { if (canRedo) runHistory("redo", event.currentTarget); }}
+                  disabled={!canRedo}
+                  onClick={(event) => runHistory("redo", event.currentTarget)}
                 >
-                  <PlaybackIcon name="redo" />
-                </button>
+                  <Icon name="redo" />
+                </IconButton>
               </div>
               <StarterExamples activeId={activeId} onLoad={requestStarter} />
             </div>
@@ -256,42 +241,43 @@ export function Playground() {
             )}
           </div>
           <div className="playground-actions">
-            <div className="playground-dock" role="group" aria-label="Playback controls">
-              <button
-                type="button"
-                aria-label="Previous frame"
-                title="Previous frame"
-                aria-disabled={!preview.previousId || undefined}
-                onClick={() => { if (preview.previousId) preview.navigate(-1); }}
+            <Dock label="Playback controls" className="playground-dock">
+              <IconButton
+                variant="ghost"
+                size="xs"
+                label="Previous frame"
+                disabled={!preview.previousId}
+                onClick={() => preview.navigate(-1)}
               >
-                <PlaybackIcon name="previous" />
-              </button>
-              <button
-                type="button"
+                <Icon name="previous" />
+              </IconButton>
+              <IconButton
+                variant="ghost"
+                size="xs"
                 className="playground-play"
-                aria-disabled={playDisabled || undefined}
-                aria-label={playLabel}
+                disabled={playDisabled}
+                label={playLabel}
                 aria-describedby={reducedBlocked ? "playground-motion-note" : undefined}
                 title={reducedBlocked ? "Play sequence (reduced motion is on)" : singleFrameNote || playLabel}
                 onClick={() => {
                   if (isPlaying) preview.pause();
-                  else if (preview.canPlay) preview.play();
+                  else preview.play();
                 }}
               >
-                <PlaybackIcon name={isPlaying ? "pause" : "play"} />
-              </button>
-              <button
-                type="button"
-                aria-label="Next frame"
-                title="Next frame"
-                aria-disabled={!preview.nextId || undefined}
-                onClick={() => { if (preview.nextId) preview.navigate(1); }}
+                <Icon name={isPlaying ? "pause" : "play"} />
+              </IconButton>
+              <IconButton
+                variant="ghost"
+                size="xs"
+                label="Next frame"
+                disabled={!preview.nextId}
+                onClick={() => preview.navigate(1)}
               >
-                <PlaybackIcon name="next" />
-              </button>
-              <span className="playground-dock-divider" aria-hidden="true" />
-              <span className="playground-dock-readout" aria-hidden="true">{readoutText}</span>
-            </div>
+                <Icon name="next" />
+              </IconButton>
+              <DockDivider className="playground-dock-divider" />
+              <DockReadout className="playground-dock-readout">{readoutText}</DockReadout>
+            </Dock>
             <VisuallyHidden className="playground-counter">{progress}</VisuallyHidden>
             <div className="playground-status">
               {error && preview.shownId === selectedId && <div className="playground-notice">Last valid preview</div>}
@@ -315,7 +301,7 @@ export function Playground() {
             commitEdit(value, strategy, coalesceKey);
             if (value.settings.autoplay && !state.settings.autoplay) preview.autoplay(false);
           }} />
-      </div>
+      </Panel>
       <Modal
         opened={pendingStarter !== null}
         onClose={() => setPendingStarter(null)}
@@ -327,8 +313,12 @@ export function Playground() {
       >
         <p>Load the starter example? Your current frames will be replaced.</p>
         <div className="playground-confirm">
-          <button type="button" className="pg-button" data-autofocus onClick={() => setPendingStarter(null)}>Cancel</button>
-          <button type="button" className="pg-button pg-primary" onClick={() => pendingStarter && loadStarter(pendingStarter)}>Replace sequence</button>
+          <Button variant="secondary" size="sm" className="pg-button" data-autofocus onClick={() => setPendingStarter(null)}>
+            Cancel
+          </Button>
+          <Button variant="primary" size="sm" className="pg-button pg-primary" onClick={() => pendingStarter && loadStarter(pendingStarter)}>
+            Replace sequence
+          </Button>
         </div>
       </Modal>
     </div>

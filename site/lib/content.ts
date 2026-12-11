@@ -31,8 +31,7 @@ export const shapes = [
   },
 ] as const;
 
-export const example = `import { prepareFrames, mountDisplay }
-  from 'nanodes';
+export const example = `import { prepareFrames, mountDisplay } from 'nanodes';
 import 'nanodes/styles.css';
 
 const frames = prepareFrames([

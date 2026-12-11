@@ -822,7 +822,7 @@
       gap: 16px;
     }
 
-    .navigation nav a:nth-child(2) {
+    .navigation nav a[data-nav-secondary] {
       display: none;
     }
 

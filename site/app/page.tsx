@@ -14,7 +14,8 @@ export default function Home() {
           <Brand />
           <nav aria-label="Main navigation">
             <a href="#playground">Playground</a>
-            <a href="#how-it-works">How it works</a>
+            <a href="#how-it-works" data-nav-secondary>How it works</a>
+            <a href={packageUrl} data-nav-secondary>npm</a>
             <a href={repository}>GitHub</a>
           </nav>
           <Button

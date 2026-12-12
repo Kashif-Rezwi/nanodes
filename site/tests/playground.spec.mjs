@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 const frameButton = (page, name) => page.getByRole('button', { name, exact: true });
@@ -271,9 +272,13 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
         const badge = element.parentElement.querySelector('.nanodes-branding');
         const badgeRect = badge.getBoundingClientRect();
         const mark = badge.querySelector('.nanodes-branding-mark').getBoundingClientRect();
+        const download = element.closest('.glyph-surface').querySelector('.pg-download').getBoundingClientRect();
         const inset = parseFloat(style.right);
         const corner = parseFloat(style.getPropertyValue('--pg-focus-corner'));
         return {
+          centerOffset: Math.abs(download.left + download.width / 2 - mark.left - mark.width / 2),
+          edgeOffset: Math.abs(download.top - display.top + download.height / 2 - (display.bottom - mark.bottom + mark.height / 2)),
+          clear: download.bottom < badgeRect.top && download.top >= display.top + inset + corner,
           mask: style.maskImage,
           inside: badgeRect.left >= display.left + inset && badgeRect.top >= display.top + inset,
           horizontalGap: Math.round(display.right - inset - corner - badgeRect.right),
@@ -284,6 +289,9 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
       });
       expect(markers.mask.match(/linear-gradient/g)).toHaveLength(4);
       expect(markers.inside).toBe(true);
+      expect(markers.centerOffset).toBeLessThan(1);
+      expect(markers.edgeOffset).toBeLessThan(1);
+      expect(markers.clear).toBe(true);
       expect(markers.horizontalGap).toBe(8);
       expect(markers.verticalGap).toBe(8);
       expect(markers.markRight).toBe(markers.markBottom);
@@ -297,6 +305,8 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
       await verifyPillSpacing();
       expect(await previewGlyph.evaluate(element => getComputedStyle(element, '::after').content)).toBe('none');
 
+      await page.keyboard.press(tabKey);
+      await expect(frameButton(page, 'Download frame 1 as PNG')).toBeFocused();
       await page.keyboard.press(tabKey);
       await expect(previous).toBeFocused();
       await expect(previous).toHaveAttribute('aria-disabled', 'true');
@@ -615,3 +625,203 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
     await page.keyboard.press('Escape');
     await expect(starters).toBeFocused();
   });
+
+async function captureCopy(page) {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async value => { window.copied = value; },
+    } });
+  });
+}
+
+test('Copy code uses current validated frames, including swatches and single frames', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureCopy(page);
+  const copy = page.getByRole('button', { name: /^Copy code ·/ });
+  await expect(copy).toHaveAccessibleName('Copy code · 3 frames');
+  await expect(page.locator('.setup-block').getByRole('link', { name: 'Framework recipes' })).toHaveAttribute('href', /docs\/integrations.md$/);
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:10Z'));
+  const caption = page.getByLabel('Caption', { exact: true });
+  await caption.fill('NEW');
+  await expect(copy).toBeDisabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeDisabled();
+  await copy.press('Enter');
+  expect(await page.evaluate(() => window.copied)).toBeUndefined();
+  await page.clock.runFor(100);
+  await expect(copy).toBeEnabled();
+  await page.clock.resume();
+  await caption.fill('BAD!');
+  await expect(copy).toBeDisabled();
+  await expect(page.getByText('Last valid preview')).toBeVisible();
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  await expect(copy).toBeDisabled();
+  await expect(frameButton(page, 'Download frame 2 as PNG')).toBeDisabled();
+  await frameButton(page, 'Remove frame 1: BAD!').click();
+  await frameButton(page, 'Remove frame 2: TOOLKIT').click();
+  await frameButton(page, 'Mint').click();
+  await expect(copy).toBeEnabled();
+  await expect(copy).toHaveAccessibleName('Copy code · 1 frame');
+  await copy.press('Enter');
+  await expect(page.locator('.pg-export-notice')).toHaveText('Code copied for 1 frame.');
+  const code = await page.evaluate(() => window.copied);
+  expect(code).toContain('import "nanodes/styles.css"');
+  expect(code).toContain('#a7deca');
+  expect(code).toContain('Orbit: ATLAS');
+  expect(code).toContain('display.destroy()');
+  expect(code).not.toContain('setTimeout');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+async function downloadPng(page, number) {
+  const pending = page.waitForEvent('download');
+  await frameButton(page, `Download frame ${number} as PNG`).press('Enter');
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe(`nanodes-frame-0${number}.png`);
+  return readFile(await download.path());
+}
+
+test('Download PNG uses only the selected validated frame and its current color', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  await page.getByLabel('Frame color hex').fill('#ee5522');
+  await page.setViewportSize({ width: 320, height: 800 });
+  const bytes = await downloadPng(page, 2);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  expect(bytes.subarray(1, 4).toString()).toBe('PNG');
+  const colors = await page.evaluate(async data => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + data;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    let orange = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 215 && pixels[i + 1] < 100 && pixels[i + 2] < 60) orange++;
+    }
+    return { orange, width: image.width, height: image.height, corner: [...pixels.slice(0, 4)] };
+  }, bytes.toString('base64'));
+  expect(colors.orange).toBeGreaterThan(1000);
+  expect(colors.corner).toEqual([22, 27, 35, 255]);
+  expect(colors.width).toBe(1440);
+  expect(colors.height).toBe(948);
+  await frameButton(page, 'Frame 1: STUDIO').click();
+  expect(bytes.equals(await downloadPng(page, 1))).toBe(false);
+});
+
+test('Copy code exports the full sequence and reports a blocked clipboard', async ({ page }) => {
+  await captureCopy(page);
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  await page.getByLabel('Caption', { exact: true }).fill('MIX');
+  const copy = page.getByRole('button', { name: /^Copy code ·/ });
+  await copy.click();
+  const code = await page.evaluate(() => window.copied);
+  expect(code).toMatch(/Spark: STUDIO[\s\S]+Orbit: MIX[\s\S]+Blocks: TOOLKIT/);
+  const notice = page.locator('.pg-export-notice');
+  await expect(notice).toHaveText('Code copied for all 3 frames.');
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Blocked'); }; });
+  await copy.click();
+  await expect(notice).toContainText('Copy failed');
+  await expect(frameButton(page, 'Download frame 2 as PNG')).toBeEnabled();
+});
+
+test('the canvas PNG action explains the selection on hover and focus', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const dock = page.getByRole('group', { name: 'Playback controls' });
+  const tip = page.getByRole('tooltip');
+  const download = page.locator('.playground-main .glyph-surface .pg-download');
+  await expect(download).toHaveCount(1);
+  await expect(dock.getByRole('button')).toHaveCount(3);
+  await download.hover();
+  await expect(tip).toHaveText('Download frame 1 as PNG');
+  await expect.poll(() =>
+    download.evaluate(button => getComputedStyle(button, '::before').backgroundColor),
+  ).toMatch(/\/\s*0\.[1-9]\d*\)|rgba\([^)]+,\s*0\.[1-9]\d*\)/);
+  const hoverGeometry = await download.evaluate(button => {
+    const hit = button.getBoundingClientRect();
+    const pseudo = getComputedStyle(button, '::before');
+    const tipRect = document.querySelector('.pg-download-tip').getBoundingClientRect();
+    const inset = parseFloat(pseudo.top);
+    return {
+      hitWidth: hit.width,
+      hitHeight: hit.height,
+      visualHeight: hit.height - 2 * inset,
+      tipHeight: tipRect.height,
+      buttonBg: getComputedStyle(button).backgroundColor,
+      radius: pseudo.borderRadius,
+    };
+  });
+  expect(hoverGeometry.hitWidth).toBe(44);
+  expect(hoverGeometry.hitHeight).toBe(44);
+  expect(Math.abs(hoverGeometry.visualHeight - hoverGeometry.tipHeight)).toBeLessThanOrEqual(2);
+  expect(hoverGeometry.buttonBg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(hoverGeometry.radius).toBe('6px');
+  await page.mouse.move(0, 0);
+  await expect(tip).toBeHidden();
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  await expect(download).toHaveAccessibleName('Download frame 2 as PNG');
+  await stage(page).getByRole('link').focus();
+  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(download).toBeFocused();
+  await expect(tip).toHaveText('Download frame 2 as PNG');
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await frameButton(page, 'Advanced').click();
+  await page.getByRole('switch', { name: 'Branding badge' }).uncheck();
+  await expect(stage(page).getByRole('link')).toHaveCount(0);
+  await expect(download).toBeEnabled();
+  await downloadPng(page, 2);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+});
+
+test('Copy code is the final inspector action on desktop and mobile', async ({ page }) => {
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  const sections = inspector.locator('.pg-inspector-sections');
+  const footer = inspector.locator('.pg-inspector-footer');
+  const copy = footer.getByRole('button', { name: 'Copy code · 3 frames' });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('.playground-heading').getByRole('button')).toHaveCount(0);
+  await expect(inspector.locator('.ui-section')).toHaveCount(4);
+  const sectionTitles = await inspector.locator('.ui-section h3 button').evaluateAll(buttons =>
+    buttons.map(button => [...button.childNodes].find(node => node.nodeType === Node.TEXT_NODE)?.textContent.trim()),
+  );
+  expect(sectionTitles).toEqual(['Frame', 'Animation', 'Appearance', 'Advanced']);
+  await expect(copy).toHaveAttribute('aria-description', 'Copy JavaScript for the entire sequence and its settings.');
+  const desktop = await page.evaluate(() => {
+    const inspector = document.querySelector('.playground-form').getBoundingClientRect();
+    const sections = document.querySelector('.pg-inspector-sections').getBoundingClientRect();
+    const footer = document.querySelector('.pg-inspector-footer').getBoundingClientRect();
+    const button = document.querySelector('.pg-copy-code').getBoundingClientRect();
+    return {
+      footerAtBottom: Math.abs(inspector.bottom - footer.bottom) < 1,
+      footerAfterSections: footer.top >= sections.bottom,
+      insetLeft: button.left - inspector.left,
+      insetRight: inspector.right - button.right,
+      visible: button.width > 0 && button.height >= 44,
+    };
+  });
+  expect(desktop.footerAtBottom).toBe(true);
+  expect(desktop.footerAfterSections).toBe(true);
+  expect(desktop.insetLeft).toBeGreaterThanOrEqual(16);
+  expect(desktop.insetRight).toBeGreaterThanOrEqual(16);
+  expect(desktop.visible).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await copy.scrollIntoViewIfNeeded();
+  await expect(copy).toBeVisible();
+  const mobile = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+    footerAfterSections: document.querySelector('.pg-inspector-footer').getBoundingClientRect().top
+      >= document.querySelector('.pg-inspector-sections').getBoundingClientRect().bottom,
+    buttonWidth: document.querySelector('.pg-copy-code').getBoundingClientRect().width,
+  }));
+  expect(mobile.scrollWidth).toBe(mobile.viewport);
+  expect(mobile.footerAfterSections).toBe(true);
+  expect(mobile.buttonWidth).toBeGreaterThan(300);
+});

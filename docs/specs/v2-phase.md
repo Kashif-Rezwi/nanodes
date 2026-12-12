@@ -21,22 +21,24 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 
    Only Frame opens initially. Adding, removing, and reordering individual text and SVG nodes remains a follow-up.
 
-   Keep validation, keyboard semantics, hover/focus holds, visibility protections, and reduced motion automatic. **Done when** the scoped controls work together and the [controller acceptance checks](playground-controller.md#acceptance-and-verification) pass. Later code, link, and static exports must carry the applicable settings.
+   Keep validation, keyboard semantics, hover/focus holds, visibility protections, and reduced motion automatic. **Done when** the scoped controls work together and the [controller acceptance checks](playground-controller.md#acceptance-and-verification) pass. Code and PNG exports must carry the applicable settings.
 
-## Reuse and share
+## Export the design
 
-3. [ ] **Copy code** — Generate an embeddable JavaScript example from the accepted preview, with the npm and stylesheet imports, host markup, settings, and lifecycle cleanup. Link to the existing framework recipes. **Done when** the copied code reproduces the preview in a fresh npm consumer.
-4. [ ] **Copy link** — Restore the same frames and settings from a playground URL. Validate incoming values and provide a usable starting preset for invalid links. **Done when** a fresh browser session opens the same design from the copied link.
-5. [ ] **Download PNG and copy Markdown** — Export the selected frame as a static, styled banner. Supply Markdown with meaningful alt text, a repository-relative image path, and a link to the live preset. **Done when** the downloaded image matches the selected frame and the Markdown renders as a clickable banner in a GitHub README.
+3. [x] **[Copy code](copy-code.md)** — Generate an embeddable JavaScript example for the full validated sequence, with the npm and stylesheet imports, host markup, settings, and lifecycle cleanup. Link to the existing framework recipes. **Done when** the copied code reproduces the preview in a fresh npm consumer.
+
+Item 4 was retired during local review. The playground no longer provides preset URLs or generated README snippets.
+
+5. [x] **[Download PNG](static-export.md)** — Download the selected frame from the top-right corner of the canvas. **Done when** the numbered image matches the settled frame and downloading leaves selection unchanged.
 
 ## Demonstrate and refine
 
-6. [ ] **Landing-page use-case gallery** — Show four examples drawn from real uses. Each opens its exact preset in the playground.
+6. [ ] **Landing-page use-case gallery** — Show four examples drawn from real uses. Opening each example in the playground still needs a design decision.
 
    - **Portfolio hero** — A personalized name or mark in the creator’s colors.
    - **Project switcher** — Selecting a project changes its glyph silhouette and caption through `show(index)`.
    - **Documentation header** — A branded illustration with an optional click-to-advance demo.
-   - **GitHub profile or project README** — A static banner linked to its live preset.
+   - **GitHub profile or project README** — A static banner using the selected-frame PNG.
 
    **Done when** each example works on desktop and mobile and opens the matching preset.
 
@@ -53,4 +55,4 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 
 ## Working through the plan
 
-Continue with Copy code and the other reuse features. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.
+Copy code and Download PNG are implemented locally. The use-case gallery is next. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.

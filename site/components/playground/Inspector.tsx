@@ -99,7 +99,7 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
   }
 
   return (
-    <aside className="playground-form" aria-label="Inspector">
+    <div className="pg-inspector-sections">
       {sections.map(({ id, title }) => {
         const controls = visibleControls.filter(control => id === "advanced"
           ? control.tier === "advanced"
@@ -146,6 +146,6 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
           </Disclosure>
         );
       })}
-    </aside>
+    </div>
   );
 }

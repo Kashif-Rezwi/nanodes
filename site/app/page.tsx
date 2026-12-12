@@ -186,7 +186,12 @@ export default function Home() {
               language="shell"
               label="Setup commands"
             />
-            <p className="example-note">Zero runtime dependencies. TypeScript included.</p>
+            <p className="example-note">
+              Zero runtime dependencies. TypeScript included.{" "}
+              <a className="text-link" href={repository + "/blob/main/docs/integrations.md"}>
+                Framework recipes <Icon name="arrow-right" />
+              </a>
+            </p>
           </div>
         </section>
         <div className="site-footer container">

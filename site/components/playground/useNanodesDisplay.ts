@@ -11,7 +11,7 @@ interface Mounted {
   art: Artwork[];
   shownId: string | null;
 }
-interface Validation { revision: number; errors: ReadonlyMap<string, Diagnostic>; failure?: string }
+interface Validation { revision: number; art?: readonly Artwork[]; errors: ReadonlyMap<string, Diagnostic>; failure?: string }
 
 export function useNanodesDisplay(state: EditorState, revision: number, reduced: boolean, select: (id: string | null) => void) {
   const { drafts, selectedId, settings } = state;
@@ -28,8 +28,9 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   const firstMount = useRef(true);
   const autoplayOnMount = useRef(false);
   const spaceTarget = useRef<EventTarget | null>(null);
-  const validSequence = validation?.revision === revision && !validation.failure && !validation.errors.size && drafts.length > 1;
-  const canPlay = validSequence && !reduced;
+  const accepted = validation?.revision === revision && !validation.errors.size && validation.art?.length === drafts.length
+    ? validation.art : undefined;
+  const canPlay = Boolean(accepted) && drafts.length > 1 && !reduced;
   const selectedIndex = drafts.findIndex(frame => frame.id === selectedId);
 
   function adjacentId(offset: -1 | 1) {
@@ -100,7 +101,7 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
       present(selectedId, "none");
       if (restoreFocus && mounted.current?.glyph.tabIndex === 0) mounted.current.glyph.focus({ preventScroll: true });
       setFocused(mounted.current?.glyph === document.activeElement);
-      setValidation({ revision, errors });
+      setValidation({ revision, errors, art });
       if (autoplayOnMount.current && settings.autoplay && !reduced && !errors.size && art.length > 1) {
         setPlayback("playing");
       }
@@ -227,7 +228,7 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   }
   const holding = playback === "playing" && canPlay && (hovered || focused);
   return {
-    host, validation, shownId, playback, holding, canPlay, previousId, nextId,
+    host, validation, accepted, shownId, playback, holding, canPlay, previousId, nextId,
     inspect, navigate, play, pause: () => setPlayback("paused"), stop, autoplay,
   };
 }

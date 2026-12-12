@@ -14,6 +14,7 @@ export type IconName =
   | "redo"
   | "reset"
   | "copy"
+  | "download"
   | "check"
   | "grid"
   | "mode-text"
@@ -33,6 +34,7 @@ const iconShapes: Record<IconName, ReactNode> = {
   undo: <path d="M3.5 6.5h6a3.25 3.25 0 1 1 0 6.5H6M5.75 4.25 3.5 6.5l2.25 2.25" />,
   redo: <path d="M12.5 6.5h-6a3.25 3.25 0 1 0 0 6.5H10M10.25 4.25 12.5 6.5l-2.25 2.25" />,
   reset: <path d="M3.5 6.5h6a3.25 3.25 0 1 1 0 6.5H6M5.75 4.25 3.5 6.5l2.25 2.25" />,
+  download: <path d="M8 2v8m-3.25-3.25L8 10l3.25-3.25M2.5 10.5V13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2.5" />,
   copy: (
     <>
       <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />

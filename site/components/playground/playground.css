@@ -139,8 +139,41 @@
   min-height: 0;
   background: var(--color-surface-1);
   border-left: 1px solid var(--color-border-subtle);
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.pg-inspector-footer {
+  padding: var(--space-4);
+}
+
+.pg-inspector-footer .pg-copy-code {
+  width: 100%;
+  min-height: 44px;
+  gap: 10px;
+  font-size: var(--text-sm);
+}
+
+.pg-inspector-footer .pg-copy-code:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-surface-key);
+  border-color: var(--color-border-shell);
+  color: var(--color-text-primary);
+}
+
+.pg-inspector-footer .pg-copy-code:not(:disabled, [aria-disabled="true"]) .pg-copy-icon {
+  color: var(--color-accent);
+}
+
+.pg-copy-divider {
+  width: 0;
+  height: 14px;
+  border-inline-start: 1px solid var(--color-border-shell);
+  transition: border-color var(--motion-fast);
+}
+
+.pg-copy-count {
+  color: var(--color-text-muted);
+  font: 500 var(--text-2xs) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--motion-fast);
 }
 
 .pg-subheading {
@@ -429,6 +462,29 @@
     color: var(--color-accent);
   }
 
+  .pg-inspector-footer .pg-copy-code:not(:disabled, [aria-disabled="true"]):hover {
+    background: var(--color-surface-hover);
+    border-color: var(--color-border-selected);
+  }
+
+  .pg-inspector-footer .pg-copy-code:not(:disabled, [aria-disabled="true"]):hover .pg-copy-divider {
+    border-inline-start-color: var(--color-border-strong);
+  }
+
+  .pg-inspector-footer .pg-copy-code:not(:disabled, [aria-disabled="true"]):hover .pg-copy-count {
+    color: var(--color-text-secondary);
+  }
+
+  .playground-main .pg-download:not(:disabled, [aria-disabled="true"]):hover {
+    background: transparent;
+    color: var(--color-text-primary);
+  }
+
+  .playground-main .pg-download:not(:disabled, [aria-disabled="true"]):hover::before {
+    background: color-mix(in oklab, var(--color-surface-hover) 72%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-border-shell) 55%, transparent);
+  }
+
   .pg-range:hover::-webkit-slider-thumb {
     transform: scale(1.12);
     background: var(--color-surface-2);
@@ -469,7 +525,18 @@
   }
 
   .playground-form {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .pg-inspector-sections {
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+
+  .pg-inspector-footer {
+    border-top: 1px solid var(--color-border-subtle);
   }
 }
 
@@ -531,7 +598,8 @@
 }
 
 @media (forced-colors: active) {
-  :is(.pg-readout input, .pg-hex input[type="text"]):focus-visible {
+  :is(.pg-readout input, .pg-hex input[type="text"]):focus-visible,
+  .playground-main .pg-download:focus-visible::before {
     outline-color: Highlight;
   }
 
@@ -541,5 +609,86 @@
 
   .pg-range {
     appearance: auto;
+  }
+}
+
+/* Mirrors the branding mark: its center sits 40px from the display edges (26px + 6px + 8px). */
+.playground-main .pg-download {
+  --pg-download-hit: 44px;
+  --pg-download-box: 30px;
+  position: absolute;
+  top: calc(var(--pg-stage-inset) + 40px - var(--pg-download-hit) / 2);
+  right: calc(var(--pg-stage-inset) + 40px - var(--pg-download-hit) / 2);
+  z-index: 2;
+  isolation: isolate;
+  width: var(--pg-download-hit);
+  height: var(--pg-download-hit);
+}
+
+/* Keep the 44px touch target transparent; render a tooltip-matched translucent surface inside it. */
+.playground-main .pg-download::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--pg-download-hit) - var(--pg-download-box)) / 2);
+  z-index: -1;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.playground-main .pg-download:not(:disabled, [aria-disabled="true"]):active::before {
+  background: color-mix(in oklab, var(--color-surface-selected) 82%, transparent);
+}
+
+.playground-main .pg-download:focus-visible {
+  outline: none;
+}
+
+.playground-main .pg-download:focus-visible::before {
+  background: color-mix(in oklab, var(--color-surface-hover) 72%, transparent);
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+/* Preserve the preview height when the transport contains only playback controls. */
+.playground-dock {
+  min-height: 42px;
+}
+
+.pg-download-tip {
+  padding: 5px 10px;
+  color: var(--color-text-primary);
+  background: color-mix(in oklab, var(--color-surface-key) 88%, transparent);
+  border: 1px solid var(--color-border-shell);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popover);
+  font: 500 var(--text-xs) / 18px var(--font-body), sans-serif;
+  backdrop-filter: blur(8px);
+}
+
+.pg-export-notice {
+  position: fixed;
+}
+
+.pg-export-notice:not(:empty) {
+  inset-inline: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 4;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--space-4));
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-3);
+  pointer-events: none;
+  color: var(--color-text-primary);
+  background: color-mix(in oklab, var(--color-surface-2) 90%, transparent);
+  border: 1px solid var(--color-border-shell);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-xs);
+  backdrop-filter: blur(8px);
+}
+
+@media (pointer: coarse) {
+  .playground-dock {
+    min-height: 58px;
   }
 }

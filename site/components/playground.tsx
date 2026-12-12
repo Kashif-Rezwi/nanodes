@@ -16,6 +16,7 @@ import {
   type UpdateStrategy,
 } from "@/lib/playground/types";
 import { editorHistoryReducer, historyCommand } from "@/lib/playground-history";
+import { CopyCodeButton, DownloadFrameButton } from "./playground/ExportActions";
 import { Inspector } from "./playground/Inspector";
 import { useNanodesDisplay } from "./playground/useNanodesDisplay";
 import { PlaygroundFrames, StarterExamples } from "./playground-frames";
@@ -32,6 +33,7 @@ export function Playground() {
   const { drafts, selectedId, activeId } = state;
   const [pendingStarter, setPendingStarter] = useState<StarterId | null>(null);
   const [expanded, setExpanded] = useState({ frame: true, animation: false, appearance: false, advanced: false });
+  const [exportNotice, setExportNotice] = useState<{ id: number; message: string } | null>(null);
   const [feedback, setFeedback] = useState("");
   const nextId = useRef(0);
   const nextFocus = useRef<string | null>(null);
@@ -64,6 +66,16 @@ export function Playground() {
   const infoNotice = !problem && !reducedBlocked
     ? (preview.holding ? "Paused while inspecting preview." : feedback)
     : "";
+
+  function notifyExport(message: string) {
+    setExportNotice(current => ({ id: (current?.id ?? 0) + 1, message }));
+  }
+
+  useEffect(() => {
+    if (!exportNotice) return;
+    const timer = window.setTimeout(() => setExportNotice(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [exportNotice]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -197,9 +209,7 @@ export function Playground() {
       if (control && event.currentTarget.contains(control)) control.focus({ preventScroll: true });
     }}>
       <div className="playground-heading">
-        <MetaLabel uppercase className="section-kicker">
-          PLAYGROUND
-        </MetaLabel>
+        <MetaLabel uppercase className="section-kicker">PLAYGROUND</MetaLabel>
         <h2 id="playground-title">Compose and preview live.</h2>
       </div>
       <Panel className="playground-layout">
@@ -257,6 +267,7 @@ export function Playground() {
                 {frameCount === 0 ? "Add a frame to preview it." : "This frame has no valid preview yet."}
               </p>
             )}
+            <DownloadFrameButton state={state} art={preview.accepted} position={position} onNotice={notifyExport} />
           </div>
           <div className="playground-actions">
             <Dock label="Playback controls" className="playground-dock">
@@ -313,13 +324,19 @@ export function Playground() {
             </div>
           </div>
         </div>
-        <Inspector state={state} frame={draft} diagnostic={error} expanded={expanded}
-          onToggle={section => setExpanded(current => ({ ...current, [section]: !current[section] }))}
-          onChange={(value, strategy, coalesceKey) => {
-            commitEdit(value, strategy, coalesceKey);
-            if (value.settings.autoplay && !state.settings.autoplay) preview.autoplay(false);
-          }} />
+        <aside className="playground-form" aria-label="Inspector">
+          <Inspector state={state} frame={draft} diagnostic={error} expanded={expanded}
+            onToggle={section => setExpanded(current => ({ ...current, [section]: !current[section] }))}
+            onChange={(value, strategy, coalesceKey) => {
+              commitEdit(value, strategy, coalesceKey);
+              if (value.settings.autoplay && !state.settings.autoplay) preview.autoplay(false);
+            }} />
+          <div className="pg-inspector-footer">
+            <CopyCodeButton state={state} art={preview.accepted} onNotice={notifyExport} />
+          </div>
+        </aside>
       </Panel>
+      <span className="pg-export-notice" role="status">{exportNotice?.message ?? ""}</span>
       <Modal
         opened={pendingStarter !== null}
         onClose={() => setPendingStarter(null)}

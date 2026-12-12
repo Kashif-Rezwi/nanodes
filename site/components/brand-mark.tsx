@@ -1,3 +1,5 @@
+import { markPath } from "@/lib/content";
+
 export function Mark({
   className = "",
   size = 28,
@@ -14,7 +16,7 @@ export function Mark({
       fill="currentColor"
       aria-hidden="true"
     >
-      <path d="M4 4h6v12h-6zM10 10h6v6h-6zM22 4h6v12h-6zM4 16h6v12h-6zM16 16h6v6h-6zM22 16h6v12h-6z" />
+      <path d={markPath} />
     </svg>
   );
 }

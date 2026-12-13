@@ -1,4 +1,5 @@
 import type { DisplayOptions, GlyphFrame } from './types.js';
+import { transitionModes } from './transition.js';
 import { booleanOption, checkOptions, choice, integer, milliseconds, nonempty } from './validation.js';
 
 /** Validate before attaching DOM or scheduling work. Snapshot options per instance. */
@@ -20,7 +21,7 @@ export function validateDisplay(frames: readonly GlyphFrame[], options: DisplayO
   return {
     columns, rows,
     variant: choice(options.variant ?? 'image', ['text', 'image'], 'variant'),
-    transition: choice(options.transition ?? 'shimmer', ['shimmer', 'none'], 'transition'),
+    transition: choice(options.transition ?? 'shimmer', transitionModes, 'transition'),
     autoplay: booleanOption(options.autoplay ?? true, 'autoplay'),
     branding: booleanOption(options.branding ?? true, 'branding'),
     pauseOnHover: booleanOption(options.pauseOnHover ?? true, 'pauseOnHover'),

@@ -1,4 +1,4 @@
-import { createMorph } from './transition.js';
+import { createMorph, transitionModes } from './transition.js';
 import type { GlyphFrame, DisplayOptions, DisplayController } from './types.js';
 import { validateDisplay } from './display-options.js';
 import { choice } from './validation.js';
@@ -111,7 +111,7 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
     container.style.setProperty('--nanodes-color', target.color);
     glyph.setAttribute('aria-label', interactive ? target.label + '. Show next item' : target.label);
     if (immediate || doc.hidden || !visible || transition === 'none' || config.duration === 0) settle();
-    else morph.morphTo(target.ascii);
+    else morph.morphTo(target.ascii, transition);
   }
   function stopCycle() {
     if (interval !== null) win.clearInterval(interval);
@@ -193,7 +193,7 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
     pause() { playing = false; stopCycle(); },
     setTransition(value) {
       if (destroyed) return;
-      transition = choice(value, ['shimmer', 'none'], 'transition');
+      transition = choice(value, transitionModes, 'transition');
       if (transition === 'none') settle();
     },
     show(nextIndex: number) {

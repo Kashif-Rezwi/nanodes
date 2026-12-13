@@ -15,7 +15,10 @@ export function embedCode({ drafts, settings }: EditorState, art: readonly Artwo
       : { type: node.type, text: node.text, align: node.align, wrap: node.wrap,
           letterSpacing: node.letterSpacing ?? 1, lineGap: node.lineGap ?? 1, unsupported: "error" }),
   }));
-  return `// npm install nanodes
+  const install = settings.transition === "shimmer" || settings.transition === "none"
+    ? "npm install nanodes"
+    : `Install a Nanodes build that supports transition: ${JSON.stringify(settings.transition)}.`;
+  return `// ${install}
 // HTML: <div id="nanodes"></div>
 // Run in the browser after the host exists, with a bundler that imports CSS.
 import { prepareFrames, mountDisplay } from "nanodes";

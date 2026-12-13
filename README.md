@@ -107,17 +107,19 @@ Import from `nanodes` and `nanodes/styles.css` as shown above. The tarball conta
 
 `mountDisplay(host, frames, options?)` accepts prepared `{ ascii, label, color }` frames sharing one rectangular grid. Mount after the browser element exists and call `destroy()` from your framework's cleanup hook. No framework wrapper or peer dependency is required.
 
+Animated transitions treat each UTF-16 code unit as one cell. A change to or from a custom frame containing surrogate code units, such as an emoji outside the Basic Multilingual Plane, shows the target frame immediately.
+
 Display options:
 
 - `variant: 'image' | 'text'` — styling, default `image`.
 - `branding: boolean` — default true for both variants. Set false to remove the badge and its tab stop without changing the display layout.
 - `autoplay: boolean` — default true for multiple frames. When an autoplaying display sits alongside other content, give visitors a pause control using the display controller.
-- `transition: 'shimmer' | 'none'` — default shimmer.
+- `transition` defaults to `'shimmer'` (diagonal shimmer). Use `'none'` for an instant change. The three cell dissolves are `'scatter'` (seeded scatter), `'dither'` (ordered 4 × 4 pattern), and `'cluster'` (3 × 2 tiles). The dissolve values require a build with the new presets. The published `0.1.3` package supports Shimmer and None.
 - `duration` and `interval` — milliseconds, defaults 320 and 3400. Zero duration swaps glyphs immediately; the interval must be positive.
 - `pauseOnHover` and `advanceOnClick` — default true. Disabling click advance also removes button semantics; programmatic selection still works. Focus on an interactive display also holds autoplay.
 - `pauseWhenOffscreen` — default true. IntersectionObserver suspends fully offscreen displays; set false when the host manages visibility. Browsers without IntersectionObserver still honor document visibility and manual pause.
 
-The controller provides `next()`, `show(index)`, `play()`, `pause()`, `setTransition(transition)`, and `destroy()`. Transition changes preserve selection and the playback deadline; choosing `none` settles an active morph immediately. Frames and initial options are snapshotted on mount. Remount to replace content or other configuration.
+The controller provides `next()`, `show(index)`, `play()`, `pause()`, `setTransition(transition)`, and `destroy()`. Transition changes preserve selection and the playback deadline. Choosing an animated transition applies it on the next advance. Choosing `none` settles an active transition immediately. Frames and initial options are snapshotted on mount. Remount to replace content or other configuration.
 
 Playback follows these rules:
 

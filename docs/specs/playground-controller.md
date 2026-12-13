@@ -23,7 +23,7 @@ The right panel has four sections named **Frame**, **Animation**, **Appearance**
 
 ### Animation
 
-- **Transition** — Offer Shimmer and None.
+- **Transition** — Choose Shimmer, Seeded scatter, Ordered dither, Clustered dissolve, or None. Reset restores Shimmer. See the [dissolve specification](cell-by-cell-dissolve.md) for behavior and package requirements.
 - **Animation duration** — Transition time in milliseconds; 0 produces an immediate change.
 - **Frame interval** — Time between automatic advances in milliseconds, including transition time.
 - **Click glyph to advance** — Enable click, tap, Enter, and Space through the same navigation action as Next.

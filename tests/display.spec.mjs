@@ -38,6 +38,137 @@ function badge(scope) {
   return scope.getByRole('link', { name: 'Explore Nanodes', exact: true });
 }
 
+test('dissolve playback retargets from the visible grid and settles on interruption', async ({ page }) => {
+  await page.goto('/tests/generation.html');
+  await page.addStyleTag({ url: '/dist/styles.css' });
+  await page.evaluate(async () => {
+    const { mountDisplay } = await import('/dist/index.js');
+    const now = new Map();
+    let id = 0;
+    window.requestAnimationFrame = callback => { now.set(++id, callback); return id; };
+    window.cancelAnimationFrame = handle => now.delete(handle);
+    function tick(time) {
+      const callbacks = [...now.values()];
+      now.clear();
+      for (const callback of callbacks) callback(time);
+    }
+    const frames = ['AAAAAAAA\nAAAAAAAA\nAAAAAAAA\nAAAAAAAA', 'BBBBBBBB\nBBBBBBBB\nBBBBBBBB\nBBBBBBBB',
+      'CCCCCCCC\nCCCCCCCC\nCCCCCCCC\nCCCCCCCC'].map((ascii, i) => ({ ascii, color: ['#abc', '#765', '#5bd'][i], label: ascii[0] }));
+    window.dissolveTest = { mountDisplay, frames, tick, pending: () => now.size };
+  });
+
+  for (const mode of ['scatter', 'dither', 'cluster']) {
+    const trace = await page.evaluate(mode => {
+      const { mountDisplay, frames, tick, pending } = window.dissolveTest;
+      const host = document.body.appendChild(document.createElement('div'));
+      const display = mountDisplay(host, frames, { transition: mode, duration: 100, autoplay: false, pauseWhenOffscreen: false });
+      const art = host.querySelector('pre');
+      const layers = () => [...host.querySelectorAll('.nanodes-handoff-layer:not([hidden])')];
+      const paintedLayers = () => layers().map(layer => [layer.style.opacity, layer.textContent]);
+      const visibleGrid = () => Array.from(art.textContent, (cell, i) => cell === '\n' ? cell :
+        layers().find(layer => layer.textContent[i] !== ' ')?.textContent[i] ?? ' ').join('');
+      display.show(1);
+      tick(0);
+      const source = art.textContent;
+      tick(50);
+      const anchorDuringFade = art.textContent;
+      const mixed = visibleGrid();
+      const visibleLayers = paintedLayers();
+      const sameColor = layers().every(layer => getComputedStyle(layer).color === getComputedStyle(art).color);
+      display.show(2);
+      tick(55);
+      const retargetLayers = paintedLayers();
+      tick(155);
+      const final = art.textContent;
+      const settledOverlay = host.querySelector('.nanodes-handoff') !== null;
+      const settledOpacity = getComputedStyle(art).opacity;
+      display.show(0);
+      tick(160);
+      tick(210);
+      const beforeShimmer = paintedLayers();
+      display.setTransition('shimmer');
+      display.show(1);
+      const afterSwitch = paintedLayers();
+      const anchorOpacity = getComputedStyle(art).opacity;
+      tick(215);
+      const firstShimmer = paintedLayers();
+      tick(231);
+      const shimmerDimmed = paintedLayers().some(([opacity]) => Number(opacity) < 1);
+      tick(265);
+      const shimmerReleased = layers().length === 0;
+      tick(315);
+      const shimmerFinal = art.textContent;
+      display.setTransition(mode);
+      display.show(2);
+      tick(320);
+      display.setTransition('none');
+      const snapped = art.textContent;
+      display.setTransition(mode);
+      display.show(0);
+      display.destroy();
+      const afterDestroy = pending();
+      const instant = mountDisplay(host, frames, { transition: mode, duration: 0, autoplay: false });
+      instant.show(2);
+      const zeroDuration = host.querySelector('pre').textContent;
+      instant.destroy();
+      host.remove();
+      return { source, mixed, anchorDuringFade, visibleLayers, retargetLayers, sameColor,
+        beforeShimmer, afterSwitch, anchorOpacity, firstShimmer, shimmerDimmed, shimmerReleased, shimmerFinal,
+        settledOverlay, settledOpacity, final, snapped, afterDestroy, zeroDuration,
+        frames: frames.map(frame => frame.ascii) };
+    }, mode);
+    expect(trace.source).toBe(trace.frames[0]);
+    expect(trace.mixed).toMatch(/A/);
+    expect(trace.mixed).toMatch(/B/);
+    expect(trace.mixed).toMatch(/[░▒+*#=:]/);
+    expect(trace.anchorDuringFade).toBe(trace.source);
+    expect(trace.retargetLayers).toEqual(trace.visibleLayers);
+    expect(trace.visibleLayers.some(([opacity]) => Number(opacity) < 1)).toBe(true);
+    expect(trace.sameColor).toBe(true);
+    expect(trace.beforeShimmer.some(([opacity]) => Number(opacity) < 1)).toBe(true);
+    expect(trace.afterSwitch).toEqual(trace.beforeShimmer);
+    expect(trace.anchorOpacity).toBe('0');
+    expect(trace.firstShimmer).toEqual(trace.beforeShimmer);
+    expect(trace.shimmerDimmed).toBe(true);
+    expect(trace.shimmerReleased).toBe(true);
+    expect(trace.shimmerFinal).toBe(trace.frames[1]);
+    expect(trace.final).toBe(trace.frames[2]);
+    expect(trace.settledOverlay).toBe(false);
+    expect(trace.settledOpacity).toBe('1');
+    expect(trace.snapped).toBe(trace.frames[2]);
+    expect(trace.zeroDuration).toBe(trace.frames[2]);
+    expect(trace.afterDestroy).toBe(0);
+  }
+});
+
+test('animation preserves custom glyphs composed of multiple UTF-16 units', async ({ page }) => {
+  await page.goto('/tests/generation.html');
+  const traces = await page.evaluate(async () => {
+    const { mountDisplay } = await import('/dist/index.js');
+    const frames = ['😀 ', '███', '░░░'].map(ascii => ({ ascii, label: 'Custom frame', color: 'white' }));
+    return ['scatter', 'dither', 'cluster', 'shimmer'].map(transition => {
+      const host = document.createElement('div');
+      const display = mountDisplay(host, frames, { transition, autoplay: false, pauseWhenOffscreen: false });
+      const art = host.querySelector('pre');
+      const initial = art.textContent;
+      display.show(1);
+      const fromEmoji = art.textContent;
+      display.show(2);
+      const beforeBmpPaint = art.textContent;
+      display.show(0);
+      const toEmoji = art.textContent;
+      const overlay = host.querySelector('.nanodes-handoff') !== null;
+      display.destroy();
+      return { transition, initial, fromEmoji, beforeBmpPaint, toEmoji, overlay };
+    });
+  });
+  for (const trace of traces) {
+    expect(trace, trace.transition).toMatchObject({
+      initial: '😀 ', fromEmoji: '███', beforeBmpPaint: '███', toEmoji: '😀 ', overlay: false,
+    });
+  }
+});
+
 async function expectNewTab(page, activate) {
   const [tab] = await Promise.all([page.waitForEvent('popup'), activate()]);
   await expect(tab).toHaveURL(landingPage);

@@ -16,7 +16,7 @@ SvgNode  → svg.ts ──┘                                  └→ transition
 - [src/frames.ts](../src/frames.ts) stacks nodes and pads a sequence into one rectangular grid. It creates the SVG sampler lazily and reuses its canvases within that preparation call.
 - [src/validation.ts](../src/validation.ts) checks shared input boundaries; [src/path.ts](../src/path.ts) validates path commands; [src/display-options.ts](../src/display-options.ts) validates frames and mounting options.
 - [src/display.ts](../src/display.ts) owns instance DOM, selection, playback reasons, listeners, and cleanup.
-- [src/transition.ts](../src/transition.ts) implements the diagonal shimmer with elapsed time, a lazily cached wave grid, and exact target assignment. Instant changes bypass it.
+- [src/transition.ts](../src/transition.ts) drives the diagonal shimmer and [cell dissolves](../src/dissolve.ts) with one elapsed-time animation per display. Shimmer caches its wave grid. Dissolves schedule the changed cells and retain the visible glyphs and opacity in the transition state. [src/handoff.ts](../src/handoff.ts) paints the three opacity levels in temporary text layers that share the normal artwork's frame color. The display settles on the exact target.
 - [src/styles.css](../src/styles.css) supplies prefixed text/image treatments, responsive sizing, glow, hover enlargement, and reduced-motion styles.
 
 ## Preparation contracts

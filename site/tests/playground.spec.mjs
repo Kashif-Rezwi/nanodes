@@ -682,6 +682,66 @@ async function downloadPng(page, number) {
   return readFile(await download.path());
 }
 
+test('Animation offers three dissolves and carries the selected transition into exports', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await captureCopy(page);
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60_000);
+  await frameButton(page, 'Animation').click();
+  const transition = page.getByRole('combobox', { name: 'Transition', exact: true });
+  const labels = ['Shimmer', 'Seeded scatter', 'Ordered dither', 'Clustered dissolve', 'None'];
+  await expect(transition).toHaveValue('Shimmer');
+  await transition.press('ArrowDown');
+  await expect(page.getByRole('option')).toHaveText(labels);
+  await transition.press('Escape');
+  await numeric(page, 'Animation duration', 800);
+  await page.clock.runFor(100);
+
+  const sourceTab = frameButton(page, 'Frame 1: STUDIO');
+  const targetTab = frameButton(page, 'Frame 2: ATLAS');
+  const artwork = art(page);
+  const source = await artwork.textContent();
+  await targetTab.click();
+  const target = await artwork.textContent();
+  expect(target).not.toBe(source);
+
+  const midpoints = new Set();
+  for (const [i, value] of ['scatter', 'dither', 'cluster'].entries()) {
+    await sourceTab.click();
+    await transition.click();
+    await page.getByRole('option', { name: labels[i + 1], exact: true }).click();
+    await expect(transition).toHaveValue(labels[i + 1]);
+    await frameButton(page, 'Next frame').press('Enter');
+    await page.clock.runFor(400);
+    const current = await artwork.evaluate(anchor => {
+      const layers = [...anchor.parentElement.querySelectorAll('.nanodes-handoff-layer:not([hidden])')];
+      return Array.from(anchor.textContent, (cell, i) => cell === '\n' ? cell :
+        layers.find(layer => layer.textContent[i] !== ' ')?.textContent[i] ?? ' ').join('');
+    });
+    expect(current).not.toBe(source);
+    expect(current).not.toBe(target);
+    expect([...current].every((cell, index) => source[index] !== target[index] || cell === source[index])).toBe(true);
+    expect([...current].some((cell, index) => cell !== source[index] && cell !== target[index])).toBe(true);
+    midpoints.add(current);
+    const png = await downloadPng(page, 2);
+    await page.clock.runFor(480);
+    expect(await artwork.textContent()).toBe(target);
+    expect((await downloadPng(page, 2)).equals(png)).toBe(true);
+    await page.getByRole('button', { name: 'Copy code · 3 frames' }).press('Enter');
+    expect(await page.evaluate(() => window.copied)).toContain('"transition": "' + value + '"');
+  }
+  expect(midpoints.size).toBe(3);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('#playground-motion-note')).toContainText('Reduced motion is on');
+  await frameButton(page, 'Previous frame').press('Enter');
+  await expect.poll(() => artwork.textContent()).toBe(source);
+  await expect(transition).toHaveValue('Clustered dissolve');
+  await frameButton(page, 'Reset animation defaults').press('Enter');
+  await expect(transition).toHaveValue('Shimmer');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('Download PNG uses only the selected validated frame and its current color', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await frameButton(page, 'Frame 2: ATLAS').click();

@@ -49,6 +49,93 @@ test('landing navigation, skip link and hero dock support keyboard and reduced m
   await expect(first).toBeVisible();
 });
 
+test('hero and editor autoplay and continue on pointer leave after advancing a glyph', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.goto('/');
+  const hero = page.locator('.hero-specimen');
+  const heroGlyph = hero.locator('.nanodes-glyph');
+  await expect(hero.getByRole('button', { name: 'Pause specimen' })).toBeVisible();
+  await heroGlyph.click();
+  await page.clock.runFor(6400);
+  await expect(heroGlyph).toHaveAccessibleName('EXPLORE. Show next item');
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(3200);
+  await expect(heroGlyph).toHaveAccessibleName('NANODES. Show next item');
+  await page.clock.runFor(3200);
+  await expect(heroGlyph).toHaveAccessibleName('CREATE. Show next item');
+
+  await page.locator('#playground').evaluate(element => element.scrollIntoView({ behavior: 'instant' }));
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await glyph(page).click();
+  await page.clock.runFor(6800);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  const playingTab = page.locator('.playground-timeline [data-playing]');
+  await expect(playingTab.getByRole('button', { name: 'Frame 2: ATLAS', exact: true })).toBeVisible();
+  expect(await playingTab.evaluate(tab => getComputedStyle(tab, '::after').content)).toBe('none');
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(3400);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await page.clock.runFor(3400);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+});
+
+test('autoplay holds the selected frame while an inspector field has focus', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.goto('/#playground');
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(glyph(page)).toBeInViewport();
+
+  const caption = page.getByRole('textbox', { name: 'Caption', exact: true });
+  await caption.focus();
+  await page.clock.runFor(6800);
+  await expect(caption).toBeFocused();
+  await expect(caption).toHaveValue('STUDIO');
+
+  await page.getByLabel('Frame color hex').focus();
+  await page.clock.runFor(3400);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  await copy.focus();
+  await expect(copy).toBeFocused();
+  await page.clock.runFor(3300);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await page.clock.runFor(200);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+});
+
+test('one-shot playback finishes on a settled final frame while the glyph is hovered', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.goto('/#playground');
+  await frameButton(page, 'Animation').click();
+  await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
+  await numeric(page, 'Frame interval', 500);
+  await numeric(page, 'Animation duration', 1000);
+  await page.clock.runFor(100);
+  await frameButton(page, 'Frame 3: TOOLKIT').click();
+  const finalArt = await art(page).textContent();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await frameButton(page, 'Play sequence').click();
+  await glyph(page).click();
+  await glyph(page).click();
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await expect(glyph(page)).toHaveAttribute('aria-disabled', 'true');
+  await page.clock.runFor(600);
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await page.clock.runFor(500);
+  await expect(frameButton(page, 'Replay')).toBeVisible();
+  expect(await art(page).textContent()).toBe(finalArt);
+  expect(await glyph(page).evaluate(element => element.matches(':hover'))).toBe(true);
+  await frameButton(page, 'Replay').click();
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+});
+
 test('sticky preview keeps keyboard focus visible and resets return focus', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -85,7 +172,10 @@ test('sticky preview keeps keyboard focus visible and resets return focus', asyn
 });
 
 test('glyph input, transport and frame strip select the same editable frame', async ({ page }) => {
+  const animation = frameButton(page, 'Animation');
   await expect(section(page, 'Animation').getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+  await animation.click();
+  await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
   await glyph(page).click();
   await expect(frameButton(page, 'Frame 2: ATLAS')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Caption', { exact: true })).toHaveValue('ATLAS');
@@ -99,7 +189,6 @@ test('glyph input, transport and frame strip select the same editable frame', as
   await expect(counter(page)).toContainText('Frame 3 of 3');
   await frameButton(page, 'Previous frame').click();
   await expect(frameButton(page, 'Frame 2: ATLAS')).toHaveAttribute('aria-pressed', 'true');
-  await frameButton(page, 'Animation').click();
   await page.getByRole('switch', { name: 'Loop', exact: true }).check();
   await frameButton(page, 'Frame 3: TOOLKIT').click();
   await glyph(page).press('Enter');
@@ -232,6 +321,9 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
   });
 
   test('the Explore badge sits inside the focus markers in both display styles', async ({ page, browserName }) => {
+    await frameButton(page, 'Animation').click();
+    await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
+    await frameButton(page, 'Animation').click();
     const tabKey = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
     const previewGlyph = glyph(page);
     const explore = stage(page).getByRole('link', { name: 'Explore Nanodes' });
@@ -413,6 +505,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
 
   test('timed playback follows selection, suspends offscreen, pauses and finishes', async ({ page }) => {
     await frameButton(page, 'Animation').click();
+    await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
     await numeric(page, 'Frame interval', 500);
     await numeric(page, 'Animation duration', 0);
     // Keep the whole stage onscreen when the transport is near the viewport edge.
@@ -502,7 +595,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
       expect(dimensions.gaps).toEqual([8, 8]);
       await expect(page.getByLabel('SVG preset')).toHaveCSS('height', '32px');
       const dock = page.getByRole('group', { name: 'Playback controls' });
-      const play = dock.getByRole('button', { name: 'Play sequence' });
+      const play = dock.getByRole('button', { name: /^(Play sequence|Pause)$/ });
       await expect(play).toHaveCSS('height', '28px');
       await expect(play).toHaveCSS('width', '28px');
     }
@@ -541,7 +634,9 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
     await frameButton(page, 'Animation').click();
     await numeric(page, 'Frame interval', 500);
     await frameButton(page, 'Advanced').click();
-    await page.getByRole('switch', { name: 'Autoplay', exact: true }).check();
+    const autoplay = page.getByRole('switch', { name: 'Autoplay', exact: true });
+    await autoplay.uncheck();
+    await autoplay.check();
     await expect(frameButton(page, 'Pause')).toBeVisible();
     await frameButton(page, 'Starter examples').click();
     await page.getByRole('menuitemradio', { name: /Portfolio headline/ }).click();
@@ -664,7 +759,7 @@ test('Copy code uses current validated frames, including swatches and single fra
   await expect(copy).toBeEnabled();
   await expect(copy).toHaveAccessibleName('Copy code · 1 frame');
   await copy.press('Enter');
-  await expect(page.locator('.pg-export-notice')).toHaveText('Code copied for 1 frame.');
+  await expect(page.locator('.pg-export-notice')).toHaveText('JavaScript copied for 1 frame.');
   const code = await page.evaluate(() => window.copied);
   expect(code).toContain('import "nanodes/styles.css"');
   expect(code).toContain('#a7deca');
@@ -783,11 +878,77 @@ test('Copy code exports the full sequence and reports a blocked clipboard', asyn
   const code = await page.evaluate(() => window.copied);
   expect(code).toMatch(/Spark: STUDIO[\s\S]+Orbit: MIX[\s\S]+Blocks: TOOLKIT/);
   const notice = page.locator('.pg-export-notice');
-  await expect(notice).toHaveText('Code copied for all 3 frames.');
+  await expect(notice).toHaveText('JavaScript copied for all 3 frames.');
   await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Blocked'); }; });
   await copy.click();
   await expect(notice).toContainText('Copy failed');
   await expect(frameButton(page, 'Download frame 2 as PNG')).toBeEnabled();
+});
+
+test('Copy code exports the selected framework with the current sequence', async ({ page }) => {
+  await captureCopy(page);
+  const format = page.getByRole('combobox', { name: 'Code format' });
+  const copy = page.getByRole('button', { name: 'Copy code · 3 frames' });
+  await expect(format).toHaveValue('JavaScript');
+  const variants = {
+    React: 'export default function NanodesDesign()', Astro: 'disconnectedCallback()',
+    Vue: 'onUnmounted', Svelte: 'onMount', JavaScript: 'export const destroy',
+  };
+  for (const [label, lifecycle] of Object.entries(variants)) {
+    await format.click();
+    await page.getByRole('option', { name: label, exact: true }).click();
+    await expect(copy).toHaveAttribute('aria-description', `Copy ${label} for the entire sequence and its settings.`);
+    await copy.press('Enter');
+    const code = await page.evaluate(() => window.copied);
+    expect(code).toContain(lifecycle);
+    expect(code).toContain('"Spark: STUDIO"');
+    expect(code).toContain('"Blocks: TOOLKIT"');
+    expect(code).toContain('"loop": true');
+    expect(code).toContain('display.destroy()');
+  }
+});
+
+test('a pending clipboard write confirms only the design and format it copied', async ({ page }) => {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: value => new Promise(resolve => {
+        window.completeCopy = () => { window.copied = value; resolve(); };
+      }),
+    } });
+  });
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  const icon = copy.locator('.pg-copy-icon');
+  const defaultIcon = await icon.innerHTML();
+  await copy.click();
+  await page.getByRole('combobox', { name: 'Code format' }).click();
+  await page.getByRole('option', { name: 'React', exact: true }).click();
+  await page.evaluate(() => window.completeCopy());
+  const notice = page.locator('.pg-export-notice');
+  await expect(notice).toHaveText('JavaScript copied for all 3 frames.');
+  expect(await page.evaluate(() => window.copied)).toContain('export const destroy');
+  expect(await icon.innerHTML()).toBe(defaultIcon);
+
+  await copy.click();
+  await page.getByRole('textbox', { name: 'Caption', exact: true }).fill('AFTER');
+  await expect(glyph(page)).toHaveAccessibleName('Spark: AFTER. Next frame');
+  await page.evaluate(() => window.completeCopy());
+  await expect(notice).toHaveText('React copied for all 3 frames.');
+  expect(await page.evaluate(() => window.copied)).toContain('"Spark: STUDIO"');
+  expect(await icon.innerHTML()).toBe(defaultIcon);
+
+  await copy.click();
+  await page.evaluate(() => window.completeCopy());
+  await expect(notice).toHaveText('React copied for all 3 frames.');
+  const code = await page.evaluate(() => window.copied);
+  expect(code).toContain('export default function NanodesDesign()');
+  expect(code).toContain('"Spark: AFTER"');
+  await expect.poll(() => icon.innerHTML()).not.toBe(defaultIcon);
+
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  expect(await icon.innerHTML()).not.toBe(defaultIcon);
+  await frameButton(page, 'Animation').click();
+  await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
+  expect(await icon.innerHTML()).toBe(defaultIcon);
 });
 
 test('the canvas PNG action explains the selection on hover and focus', async ({ page, browserName }) => {
@@ -838,11 +999,33 @@ test('the canvas PNG action explains the selection on hover and focus', async ({
   await expect(counter(page)).toContainText('Frame 2 of 3');
 });
 
+test('inspector shadows follow the edges of the scrollable settings', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  const sections = inspector.locator('.pg-inspector-sections');
+  const shadows = () => inspector.evaluate(element =>
+    ['::before', '::after'].map(edge => getComputedStyle(element, edge).opacity));
+
+  await frameButton(page, 'Frame').click();
+  await expect.poll(shadows).toEqual(['0', '0']);
+  await frameButton(page, 'Advanced').click();
+  await sections.evaluate(element => { element.scrollTop = 0; });
+  await expect.poll(shadows).toEqual(['0', '1']);
+  await sections.evaluate(element => { element.scrollTop = (element.scrollHeight - element.clientHeight) / 2; });
+  await expect.poll(shadows).toEqual(['1', '1']);
+  await sections.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect.poll(shadows).toEqual(['1', '0']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await inspector.evaluate(element =>
+    ['::before', '::after'].map(edge => getComputedStyle(element, edge).content))).toEqual(['none', 'none']);
+});
+
 test('Copy code is the final inspector action on desktop and mobile', async ({ page }) => {
   const inspector = page.getByRole('complementary', { name: 'Inspector' });
   const sections = inspector.locator('.pg-inspector-sections');
   const footer = inspector.locator('.pg-inspector-footer');
   const copy = footer.getByRole('button', { name: 'Copy code · 3 frames' });
+  const format = footer.getByRole('combobox', { name: 'Code format' });
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('.playground-heading').getByRole('button')).toHaveCount(0);
@@ -871,17 +1054,34 @@ test('Copy code is the final inspector action on desktop and mobile', async ({ p
   expect(desktop.insetRight).toBeGreaterThanOrEqual(16);
   expect(desktop.visible).toBe(true);
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await copy.scrollIntoViewIfNeeded();
-  await expect(copy).toBeVisible();
-  const mobile = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    viewport: document.documentElement.clientWidth,
-    footerAfterSections: document.querySelector('.pg-inspector-footer').getBoundingClientRect().top
-      >= document.querySelector('.pg-inspector-sections').getBoundingClientRect().bottom,
-    buttonWidth: document.querySelector('.pg-copy-code').getBoundingClientRect().width,
-  }));
-  expect(mobile.scrollWidth).toBe(mobile.viewport);
-  expect(mobile.footerAfterSections).toBe(true);
-  expect(mobile.buttonWidth).toBeGreaterThan(300);
+  await page.evaluate(() => document.fonts.ready);
+  const formatGap = await format.evaluate(input => {
+    const style = getComputedStyle(input);
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const chevron = input.parentElement.querySelector('.ui-select-chevron').getBoundingClientRect();
+    const textEnd = input.getBoundingClientRect().left + parseFloat(style.borderLeftWidth)
+      + parseFloat(style.paddingLeft) + ctx.measureText(input.value).width;
+    return chevron.left - textEnd;
+  });
+  expect(formatGap).toBeGreaterThanOrEqual(4);
+  expect(formatGap).toBeLessThanOrEqual(10);
+
+  for (const width of [1440, 862, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await copy.scrollIntoViewIfNeeded();
+    await expect(copy).toBeVisible();
+    await expect(format).toBeVisible();
+    await expect(footer.locator('.pg-copy-count')).toBeVisible();
+    const button = await copy.boundingBox();
+    const selector = await format.boundingBox();
+    const fields = await sections.boundingBox();
+    expect(selector.x).toBeGreaterThanOrEqual(button.x + button.width);
+    expect(Math.abs(selector.y - button.y)).toBeLessThan(1);
+    expect(selector.x + selector.width).toBeLessThanOrEqual(width);
+    expect(selector.height).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.y).toBeGreaterThanOrEqual(fields.y + fields.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });

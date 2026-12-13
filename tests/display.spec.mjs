@@ -38,6 +38,69 @@ function badge(scope) {
   return scope.getByRole('link', { name: 'Explore Nanodes', exact: true });
 }
 
+test('autoplay loops by default and a glyph click resumes on pointer leave', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await mountDisplays(page, [{ id: 'example', autoplay: undefined, interval: 500, pauseWhenOffscreen: false }]);
+  const glyph = page.locator('#example .nanodes-glyph');
+  await expect(glyph).toHaveAccessibleName('BOX. Show next item');
+  await page.clock.runFor(500);
+  await expect(glyph).toHaveAccessibleName('DIAMOND. Show next item');
+  await page.clock.runFor(500);
+  await expect(glyph).toHaveAccessibleName('BOX. Show next item');
+  await glyph.hover();
+  await glyph.click();
+  await page.clock.runFor(1500);
+  await expect(glyph).toHaveAccessibleName('DIAMOND. Show next item');
+  await page.mouse.move(600, 500);
+  await page.clock.runFor(500);
+  await expect(glyph).toHaveAccessibleName('BOX. Show next item');
+});
+
+test('Loop off stops autoplay and manual advance at the final frame and allows replay', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  // Drive change events explicitly so replay timing stays under the test clock.
+  await page.addInitScript(() => {
+    const preference = new EventTarget();
+    preference.matches = false;
+    const matchMedia = window.matchMedia.bind(window);
+    window.matchMedia = query => query === '(prefers-reduced-motion: reduce)' ? preference : matchMedia(query);
+    window.setReducedMotion = matches => {
+      preference.matches = matches;
+      preference.dispatchEvent(new Event('change'));
+    };
+  });
+  await mountDisplays(page, [{ id: 'example', autoplay: true, loop: false, interval: 500, pauseWhenOffscreen: false }]);
+  const glyph = page.locator('#example .nanodes-glyph');
+  await page.clock.runFor(2000);
+  await expect(glyph).toHaveAccessibleName('DIAMOND. Show next item');
+  await expect(glyph).toHaveAttribute('aria-disabled', 'true');
+  await glyph.dispatchEvent('click');
+  await expect(glyph).toHaveAccessibleName('DIAMOND. Show next item');
+  await page.evaluate(() => window.mounts.example.display.play());
+  await expect(glyph).toHaveAccessibleName('BOX. Show next item');
+  await page.clock.runFor(500);
+  await expect(glyph).toHaveAccessibleName('DIAMOND. Show next item');
+  await page.evaluate(() => window.mounts.example.display.show(0));
+  await page.clock.runFor(1000);
+  await expect(glyph).toHaveAccessibleName('BOX. Show next item');
+
+  await page.evaluate(() => {
+    window.mounts.example.display.show(1);
+    window.setReducedMotion(true);
+    window.mounts.example.display.play();
+  });
+  await page.clock.runFor(1000);
+  await expect(glyph).toHaveAccessibleName('DIAMOND. Show next item');
+  await page.evaluate(() => window.setReducedMotion(false));
+  await expect(glyph).toHaveAccessibleName('BOX. Show next item');
+  await page.clock.runFor(500);
+  await expect(glyph).toHaveAccessibleName('DIAMOND. Show next item');
+});
+
 test('dissolve playback retargets from the visible grid and settles on interruption', async ({ page }) => {
   await page.goto('/tests/generation.html');
   await page.addStyleTag({ url: '/dist/styles.css' });

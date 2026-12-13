@@ -2,17 +2,18 @@
 
 ## Goal and scope
 
-Copy a complete browser module for the validated sequence. Keep framework wrappers, package changes and distribution out of scope.
+Copy the validated sequence as JavaScript or as a component for React, Astro, Vue, or Svelte. The [playback and code formats specification](playback-and-code-formats.md) records the current behavior and verification. The original browser-module checks below are historical.
 
 ## Acceptance criteria
 
 - A persistent **Copy code** button sits in its own footer at the bottom of the right-hand inspector, after Frame, Animation, Appearance, and Advanced. It stays outside the disclosures and the heading. Its quieter count and copy feedback describe the full sequence; its accessible description says it includes the settings. It works by keyboard at narrow widths, and invalid, missing, or pending previews cannot export cached art.
+- The format selector sits to the right of **Copy code** at desktop and phone widths. Both controls have an accessible name and a 44 px minimum hit height.
 - A clean npm consumer can mount and destroy the example. Mixed SVG and text, gaps, centering, labels, color-only edits, timing and styles match the editor.
 - A single frame stays static. A sequence starts at frame one like Play, respects reduced motion and holds, and stops at the last frame unless Loop is on.
 
 ## Decision and constraints
 
-Export editable public scenes with per-frame preparation and the editor's outer SVG trim and grid centering. Precomputed glyphs would preserve pixels but lose editable settings. Drive show() explicitly because native advance wraps. Use only public JS and CSS exports. Keep local validation and debounced remounts in the editor.
+Export editable public scenes with per-frame preparation and the editor's outer SVG trim and grid centering. All formats use the package's public playback controller and stylesheet. Keep local validation and debounced remounts in the editor.
 
 ## Plan
 
@@ -61,7 +62,7 @@ The initial Chromium harness compared all 25 controls with real clipboard output
 | glyphSize | Computed 6, 11 and 12 px |
 | glowRadius | CSS variable 0, 5 and 6 px |
 
-The first hover check exposed a missed hold in generated playback. Tracking pointer entry and exit explicitly fixed it. Retesting passed hover, focus, offscreen, reduced motion, end-state input and teardown. The example owns autoplay and activation, with package playback disabled. Hover and intersection holds are automatic, as is document visibility. The package's unsupported-text policy is fixed to error. Editor history, parked drafts, transport and current selection are outside the module. Code starts at frame one.
+The first hover check exposed a missed hold in the original generated playback. Tracking pointer entry and exit explicitly fixed it. Retesting covered hover, focus, offscreen, reduced motion, end-state input and teardown. That version supplied its own autoplay and activation. The current exports delegate these to the package. Code starts at frame one and exports the design rather than editor history or parked drafts.
 
 The final Chromium rerun also passed a simulated document visibility change. Firefox 159 and WebKit 27.2 ran the bundled clipboard payload with all three frame modes, keyboard advance under reduced motion and cleanup. Those two engines used clipboard interception. Chromium used browser clipboard permissions for the consumer comparisons. The [framework recipes](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/integrations.md) returned HTTP 200. Individual framework builds were outside this JavaScript export check.
 

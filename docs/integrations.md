@@ -4,6 +4,8 @@
 
 Nanodes owns the DOM inside an empty host. Mount it after the host exists, and destroy it when the component is removed. Import `nanodes/styles.css` once in your app’s global CSS entry point. These examples use static content; remount to replace frames, or use the controller to change playback and transition mode.
 
+The playground’s **Code format** selector exports the full edited design for JavaScript, React, Astro, Vue, or Svelte. Generated designs pass playback settings through to the package and require a build with the `loop` option.
+
 ## React / Next.js
 
 Use a client component. The effect cleanup also supports React Strict Mode’s development mount/cleanup cycle. In Next.js, load the CSS from the app layout or global stylesheet.

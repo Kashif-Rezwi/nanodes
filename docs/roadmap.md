@@ -43,7 +43,7 @@ Current test scope and manual review requirements are in [development](developme
 
 The separate Next.js app is the only playground. Its implementation is described in [architecture](architecture.md#website); local commands and verification are in [development](development.md).
 
-The [v2 product plan](specs/v2-phase.md) tracks the live editor. [Full-sequence code and selected-frame PNG export](specs/v2-phase.md#export-the-design) are implemented locally and await deployment. The use-case gallery, how its presets open in the editor, and launch work remain open.
+The [v2 product plan](specs/v2-phase.md) tracks the live editor and its [full-sequence code and selected-frame PNG exports](specs/v2-phase.md#export-the-design). [Cell-by-cell dissolve and transition discovery](specs/cell-by-cell-dissolve.md) come next, followed by raster input with a single-image example, the use-case gallery, and the quickstart, contribution guide, and launch material.
 
 ## Initial development phases (completed)
 

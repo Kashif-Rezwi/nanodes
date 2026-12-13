@@ -27,13 +27,15 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 
 3. [x] **[Copy code](copy-code.md)** — Generate an embeddable JavaScript example for the full validated sequence, with the npm and stylesheet imports, host markup, settings, and lifecycle cleanup. Link to the existing framework recipes. **Done when** the copied code reproduces the preview in a fresh npm consumer.
 
-Item 4 was retired during local review. The playground no longer provides preset URLs or generated README snippets.
+Preset links and generated README snippets were retired during export review.
 
 5. [x] **[Download PNG](static-export.md)** — Download the selected frame from the top-right corner of the canvas. **Done when** the numbered image matches the settled frame and downloading leaves selection unchanged.
 
-## Demonstrate and refine
+## Remaining work in priority order
 
-6. [ ] **Landing-page use-case gallery** — Show four examples drawn from real uses. Opening each example in the playground still needs a design decision.
+1. [ ] **[Cell-by-cell dissolve and transition discovery](cell-by-cell-dissolve.md)** — Survey motion libraries, editing tools, pixel-art workflows, and shader references. Compare dissolve variants and the strongest alternatives against Shimmer on identical glyph frames. Choose the first preset after visual and technical review.
+2. [ ] **Raster image input and single-image playground example** — Sample local PNG/JPEG images into the glyph grid, then show how one source image becomes a static glyph banner for a README or documentation. Choose the source asset and export flow during design. Use the existing selected-frame PNG export for the result.
+3. [ ] **Landing-page use-case gallery** — Show four examples drawn from real uses. Opening each example in the playground still needs a design decision.
 
    - **Portfolio hero** — A personalized name or mark in the creator’s colors.
    - **Project switcher** — Selecting a project changes its glyph silhouette and caption through `show(index)`.
@@ -42,17 +44,8 @@ Item 4 was retired during local review. The playground no longer provides preset
 
    **Done when** each example works on desktop and mobile and opens the matching preset.
 
-## Prepare the public demo
-
-7. [ ] **Quickstart and contribution entry point** — Add a short path from the gallery to installation and the relevant integration recipe. Document how to contribute an original starter sequence.
-8. [ ] **Launch material** — Capture a short LinkedIn demo showing a use case, a live edit, and the result running elsewhere. Outline a technical follow-up on Canvas sampling, DOM playback, reduced motion, and cleanup. Use feedback to guide the next expansion.
-
-## Follow-up features
-
-9. [ ] **Cell-by-cell dissolve** — Add one animated alternative to Shimmer and compare both on the same two frames. Verify that interruptions settle on the latest frame and reduced motion reaches the target immediately.
-10. [ ] **Raster image input** — Explore local PNG/JPEG sampling into the existing glyph grid if feedback points to photo or bitmap use cases. Treat this as input work separate from downloading a PNG of a glyph design. Use feedback to prioritize additional effects or framework-specific packages.
-11. [ ] **Single image playground example** — Show how one image becomes pixel-style Nanodes artwork for a GitHub README intro or documentation. Decide the source image and export workflow during design, using the raster input and static export work above.
+4. [ ] **Quickstart, contribution guide, and launch material** — Link the gallery to installation and the relevant framework recipes. Document how to contribute an original starter. Capture a short LinkedIn demo that shows a use case, a live edit, and the result running elsewhere. Outline a technical follow-up on Canvas sampling, DOM playback, reduced motion, and cleanup.
 
 ## Working through the plan
 
-Copy code and Download PNG are implemented locally. The use-case gallery is next. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.
+Start with [transition discovery](cell-by-cell-dissolve.md). For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.

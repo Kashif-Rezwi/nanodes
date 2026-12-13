@@ -326,6 +326,7 @@ export function Playground() {
         </div>
         <aside className="playground-form" aria-label="Inspector">
           <Inspector state={state} frame={draft} diagnostic={error} expanded={expanded}
+            settingsPanel={preview.settingsPanel}
             onToggle={section => setExpanded(current => ({ ...current, [section]: !current[section] }))}
             onChange={(value, strategy, coalesceKey) => {
               commitEdit(value, strategy, coalesceKey);

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Tooltip } from "@mantine/core";
-import { Button, Icon, IconButton } from "@/components/ui";
+import { Button, Icon, IconButton, SelectField } from "@/components/ui";
 import type { Artwork } from "@/lib/playground";
 import { downloadBanner } from "@/lib/playground/banner";
-import { embedCode } from "@/lib/playground/code";
+import { codeFormats, embedCode } from "@/lib/playground/code";
 import type { EditorState } from "@/lib/playground/types";
 
 interface ExportProps {
@@ -12,45 +12,57 @@ interface ExportProps {
   onNotice: (message: string) => void;
 }
 
+type CodeFormat = (typeof codeFormats)[number];
+type CopiedDesign = Pick<EditorState, "drafts" | "settings"> & { format: CodeFormat };
+
 export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | null>(null);
-  const count = state.drafts.length;
+  const [copied, setCopied] = useState<CopiedDesign | null>(null);
+  const [format, setFormat] = useState<CodeFormat>(codeFormats[0]);
+  const { drafts, settings } = state;
+  const isCurrentCopy = art && copied?.format === format && copied.drafts === drafts && copied.settings === settings;
+  const count = drafts.length;
   const frames = count === 1 ? "1 frame" : `${count} frames`;
 
-  useEffect(() => () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-  }, []);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   async function copyCode() {
     if (!art) return;
-    if (timer.current !== null) window.clearTimeout(timer.current);
+    setCopied(null);
     try {
-      await navigator.clipboard.writeText(embedCode(state, art));
-      setCopied(true);
-      timer.current = window.setTimeout(() => setCopied(false), 2400);
-      onNotice(count === 1 ? "Code copied for 1 frame." : `Code copied for all ${frames}.`);
+      await navigator.clipboard.writeText(embedCode(state, art, format.value));
+      setCopied({ format, drafts, settings });
+      onNotice(`${format.label} copied for ${count === 1 ? frames : `all ${frames}`}.`);
     } catch {
-      setCopied(false);
-      onNotice("Copy failed. Allow clipboard access and try again.");
+      onNotice(`Copy failed for ${format.label}. Allow clipboard access and try again.`);
     }
   }
 
   return (
-    <Button
-      variant="secondary"
-      size="md"
-      className="pg-copy-code"
-      aria-label={`Copy code · ${frames}`}
-      aria-description="Copy JavaScript for the entire sequence and its settings."
-      disabled={!art}
-      onClick={copyCode}
-    >
-      <Icon name={copied ? "check" : "copy"} className="pg-copy-icon" />
-      <span>Copy code</span>
-      <span className="pg-copy-divider" aria-hidden="true" />
-      <span className="pg-copy-count">{frames}</span>
-    </Button>
+    <>
+      <Button
+        variant="secondary"
+        size="md"
+        className="pg-copy-code"
+        aria-label={`Copy code · ${frames}`}
+        aria-description={`Copy ${format.label} for the entire sequence and its settings.`}
+        disabled={!art}
+        onClick={copyCode}
+      >
+        <Icon name={isCurrentCopy ? "check" : "copy"} className="pg-copy-icon" />
+        <span className="pg-copy-label">Copy code</span>
+        <span className="pg-copy-divider" aria-hidden="true" />
+        <span className="pg-copy-count">{frames}</span>
+      </Button>
+      <SelectField id="pg-code-format" label="Code format" options={codeFormats} value={format.value}
+        onChange={value => {
+          const next = codeFormats.find(option => option.value === value);
+          if (next) setFormat(next);
+        }} />
+    </>
   );
 }
 

@@ -51,14 +51,6 @@
   border-color: var(--color-border-selected);
   background: var(--color-surface-selected);
 }
-.frame[data-playing]::after {
-  content: "";
-  position: absolute;
-  inset: auto 6px -1px;
-  border-block-end: 2px solid var(--color-accent);
-  border-radius: 2px;
-  pointer-events: none;
-}
 .frame:has(.frameSelect:focus-visible) {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: calc(-1 * var(--focus-width));
@@ -143,9 +135,6 @@
 @media (hover: none) {
   .frame[data-removable][data-selected] { --pg-frame-number: none; --pg-frame-remove: block; }
   .frame:not([data-selected]) .remove:not(:focus-visible) { pointer-events: none; }
-}
-@media (forced-colors: active) {
-  .frame[data-playing]::after { border-block-end-color: Highlight; }
 }
 @media (max-width: 600px) {
   .starterLabel, .starterChevron { display: none; }

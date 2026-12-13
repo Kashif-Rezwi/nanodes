@@ -49,6 +49,7 @@ export interface GlyphFrame {
 
 export interface DisplayOptions {
   autoplay?: boolean;
+  loop?: boolean;
   branding?: boolean;
   transition?: Transition;
   variant?: 'text' | 'image';

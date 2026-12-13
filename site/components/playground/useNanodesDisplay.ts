@@ -16,6 +16,7 @@ interface Validation { revision: number; art?: readonly Artwork[]; errors: Reado
 export function useNanodesDisplay(state: EditorState, revision: number, reduced: boolean, select: (id: string | null) => void) {
   const { drafts, selectedId, settings } = state;
   const host = useRef<HTMLDivElement>(null);
+  const settingsPanel = useRef<HTMLDivElement>(null);
   const mounted = useRef<Mounted | null>(null);
   const cache = useRef<PreviewCache>({ columns: 0, items: new WeakMap(), accepted: new Map() });
   const [validation, setValidation] = useState<Validation | null>(null);
@@ -24,9 +25,8 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   const [offscreen, setOffscreen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
   const firstMount = useRef(true);
-  const autoplayOnMount = useRef(false);
+  const autoplayOnMount = useRef(settings.autoplay);
   const spaceTarget = useRef<EventTarget | null>(null);
   const accepted = validation?.revision === revision && !validation.errors.size && validation.art?.length === drafts.length
     ? validation.art : undefined;
@@ -100,15 +100,13 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
       }
       present(selectedId, "none");
       if (restoreFocus && mounted.current?.glyph.tabIndex === 0) mounted.current.glyph.focus({ preventScroll: true });
-      setFocused(mounted.current?.glyph === document.activeElement);
       setValidation({ revision, errors, art });
-      if (autoplayOnMount.current && settings.autoplay && !reduced && !errors.size && art.length > 1) {
+      if (autoplayOnMount.current && settings.autoplay && !errors.size && art.length > 1) {
         setPlayback("playing");
       }
     } catch (error) {
       mounted.current?.display.destroy();
       mounted.current = null;
-      setFocused(false);
       setHovered(false);
       setShownId(null);
       setValidation({ revision, errors, failure: error instanceof Error ? error.message : "Preview could not render." });
@@ -153,7 +151,12 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     mounted.current?.display.setTransition(reduced ? "none" : settings.transition);
   }, [settings.transition, reduced]);
 
-  const activate = useEffectEvent(() => { if (settings.advanceOnClick) navigate(1); });
+  const step = useEffectEvent(() => {
+    if (!nextId) return;
+    present(nextId, settings.transition);
+    select(nextId);
+  });
+  const activate = useEffectEvent(() => { if (settings.advanceOnClick) step(); });
   useEffect(() => {
     const element = host.current;
     if (!element) return;
@@ -178,8 +181,7 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     function exit(event: PointerEvent) {
       if (event.pointerType !== "touch" && isGlyph(event.target) && !isGlyph(event.relatedTarget)) setHovered(false);
     }
-    function focus(event: FocusEvent) { setFocused(isGlyph(event.target)); }
-    function blur() { spaceTarget.current = null; setFocused(false); }
+    function blur() { spaceTarget.current = null; }
     const listeners = new AbortController();
     const opts = { signal: listeners.signal };
     element.addEventListener("click", click, opts);
@@ -187,7 +189,6 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     element.addEventListener("keyup", keyup, opts);
     element.addEventListener("pointerover", enter, opts);
     element.addEventListener("pointerout", exit, opts);
-    element.addEventListener("focusin", focus, opts);
     element.addEventListener("focusout", blur, opts);
     document.addEventListener("visibilitychange", visibility, opts);
     visibility();
@@ -208,27 +209,55 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     if (playback !== "paused") { present(drafts[0].id, "none"); select(drafts[0].id); }
     setPlayback("playing");
   }
-  const step = useEffectEvent(() => {
-    if (!nextId) {
-      setPlayback("finished");
-      return;
-    }
-    present(nextId, settings.transition);
-    select(nextId);
-  });
+  const finishing = playback === "playing" && canPlay && !settings.loop && selectedIndex === drafts.length - 1;
   useEffect(() => {
-    if (playback !== "playing" || !canPlay || hidden || offscreen || hovered || focused) return;
-    const timer = window.setTimeout(step, settings.interval);
-    return () => window.clearTimeout(timer);
-  }, [playback, canPlay, selectedId, settings.interval, hidden, offscreen, hovered, focused]);
+    if (!finishing) return;
+    const duration = settings.transition === "none" ? 0 : settings.duration;
+    // Count from a paint so the final morph has started. Finish on a paint at or after both deadlines.
+    let timer: number | undefined;
+    let frame = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(() => {
+        frame = window.requestAnimationFrame(() => setPlayback("finished"));
+      }, Math.max(settings.interval, duration));
+    });
+    return () => {
+      window.clearTimeout(timer);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [finishing, settings.transition, settings.duration, settings.interval]);
+
+  useEffect(() => {
+    if (playback !== "playing" || !canPlay || !nextId || hidden || offscreen || hovered) return;
+    const panel = settingsPanel.current;
+    let timer: number | undefined;
+    const stopTimer = () => window.clearTimeout(timer);
+    const startTimer = () => {
+      stopTimer();
+      timer = window.setTimeout(() => {
+        if (!panel?.contains(document.activeElement)) step();
+      }, settings.interval);
+    };
+    function leaveSettings(event: FocusEvent) {
+      if (!(event.relatedTarget instanceof Node && panel?.contains(event.relatedTarget))) startTimer();
+    }
+    panel?.addEventListener("focusin", stopTimer);
+    panel?.addEventListener("focusout", leaveSettings);
+    if (!panel?.contains(document.activeElement)) startTimer();
+    return () => {
+      stopTimer();
+      panel?.removeEventListener("focusin", stopTimer);
+      panel?.removeEventListener("focusout", leaveSettings);
+    };
+  }, [playback, canPlay, nextId, selectedId, settings.interval, hidden, offscreen, hovered]);
 
   function autoplay(afterMount: boolean) {
     if (afterMount || validation?.revision !== revision) autoplayOnMount.current = true;
     else play();
   }
-  const holding = playback === "playing" && canPlay && (hovered || focused);
+  const holding = playback === "playing" && canPlay && !!nextId && hovered;
   return {
-    host, validation, accepted, shownId, playback, holding, canPlay, previousId, nextId,
+    host, validation, accepted, shownId, playback: reduced && playback === "playing" ? "idle" as const : playback,
+    holding, canPlay, previousId, nextId, settingsPanel,
     inspect, navigate, play, pause: () => setPlayback("paused"), stop, autoplay,
   };
 }

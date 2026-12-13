@@ -1,4 +1,4 @@
-import { createMorph } from './transition.js';
+import { createMorph, transitionModes } from './transition.js';
 import type { GlyphFrame, DisplayOptions, DisplayController } from './types.js';
 import { validateDisplay } from './display-options.js';
 import { choice } from './validation.js';
@@ -93,10 +93,9 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
 
   const morph = createMorph(display, columns, rows, reducedMotion, config.duration);
   let index = 0;
-  let interval: number | null = null;
+  let timer: number | null = null;
   let destroyed = false;
   let hovered = false;
-  let focused = false;
   let spacePressed = false;
   let visible = true;
 
@@ -104,26 +103,34 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
     morph.cancel();
     if (display.textContent !== frames[index].ascii) display.textContent = frames[index].ascii;
   }
+  function hasNext() {
+    return frames.length > 1 && (config.loop || index < frames.length - 1);
+  }
   function switchItem(nextIndex: number, immediate = false) {
     if (destroyed) return;
     index = (nextIndex + frames.length) % frames.length;
+    if (!hasNext()) playing = false;
     const target = frames[index];
     container.style.setProperty('--nanodes-color', target.color);
     glyph.setAttribute('aria-label', interactive ? target.label + '. Show next item' : target.label);
+    if (interactive && !hasNext()) glyph.setAttribute('aria-disabled', 'true');
+    else glyph.removeAttribute('aria-disabled');
     if (immediate || doc.hidden || !visible || transition === 'none' || config.duration === 0) settle();
-    else morph.morphTo(target.ascii);
+    else morph.morphTo(target.ascii, transition);
   }
   function stopCycle() {
-    if (interval !== null) win.clearInterval(interval);
-    interval = null;
+    if (timer !== null) win.clearTimeout(timer);
+    timer = null;
   }
   function syncPlayback() {
     stopCycle();
-    if (destroyed || !playing || frames.length < 2 || reducedMotion.matches || doc.hidden || !visible || hovered || focused) return;
-    interval = win.setInterval(() => switchItem(index + 1), config.interval);
+    if (destroyed || !playing || frames.length < 2 || reducedMotion.matches || doc.hidden || !visible || hovered) return;
+    // Only an explicit play request can leave a completed one-shot armed at its final frame.
+    if (!hasNext()) switchItem(0, true);
+    timer = win.setTimeout(next, config.interval);
   }
   function next() {
-    if (destroyed || frames.length < 2) return;
+    if (destroyed || !hasNext()) return;
     switchItem(index + 1);
     syncPlayback();
   }
@@ -145,14 +152,15 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
       if (activate) next();
     }
   }
-  function onEnter() { hovered = true; syncPlayback(); }
-  function onLeave() { hovered = false; syncPlayback(); }
-  function onFocus() { focused = true; syncPlayback(); }
+  function onEnter(event: PointerEvent) {
+    if (event.pointerType !== 'touch') { hovered = true; syncPlayback(); }
+  }
+  function onLeave(event: PointerEvent) {
+    if (event.pointerType !== 'touch') { hovered = false; syncPlayback(); }
+  }
   function onBlur(event: FocusEvent) {
     if (event.relatedTarget instanceof win.Node && glyph.contains(event.relatedTarget)) return;
-    focused = false;
     spacePressed = false;
-    syncPlayback();
   }
   function onMotionChange() {
     if (reducedMotion.matches) settle();
@@ -174,12 +182,11 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
     glyph.addEventListener('click', onClick);
     glyph.addEventListener('keydown', onKeyDown);
     glyph.addEventListener('keyup', onKeyUp);
-    glyph.addEventListener('focusin', onFocus);
     glyph.addEventListener('focusout', onBlur);
   }
   if (config.pauseOnHover) {
-    glyph.addEventListener('mouseenter', onEnter);
-    glyph.addEventListener('mouseleave', onLeave);
+    glyph.addEventListener('pointerenter', onEnter);
+    glyph.addEventListener('pointerleave', onLeave);
   }
   reducedMotion.addEventListener('change', onMotionChange);
   doc.addEventListener('visibilitychange', onVisibilityChange);
@@ -189,11 +196,15 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
 
   return {
     next,
-    play() { if (!destroyed) { playing = true; syncPlayback(); } },
+    play() {
+      if (destroyed) return;
+      playing = true;
+      syncPlayback();
+    },
     pause() { playing = false; stopCycle(); },
     setTransition(value) {
       if (destroyed) return;
-      transition = choice(value, ['shimmer', 'none'], 'transition');
+      transition = choice(value, transitionModes, 'transition');
       if (transition === 'none') settle();
     },
     show(nextIndex: number) {
@@ -213,10 +224,9 @@ export function mountDisplay(host: HTMLElement, input: readonly GlyphFrame[], op
       glyph.removeEventListener('click', onClick);
       glyph.removeEventListener('keydown', onKeyDown);
       glyph.removeEventListener('keyup', onKeyUp);
-      glyph.removeEventListener('focusin', onFocus);
       glyph.removeEventListener('focusout', onBlur);
-      glyph.removeEventListener('mouseenter', onEnter);
-      glyph.removeEventListener('mouseleave', onLeave);
+      glyph.removeEventListener('pointerenter', onEnter);
+      glyph.removeEventListener('pointerleave', onLeave);
       reducedMotion.removeEventListener('change', onMotionChange);
       doc.removeEventListener('visibilitychange', onVisibilityChange);
       container.remove();

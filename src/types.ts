@@ -1,3 +1,5 @@
+import type { Transition } from './transition.js';
+
 export type Alignment = 'left' | 'center' | 'right';
 
 export interface TextLayout {
@@ -47,8 +49,9 @@ export interface GlyphFrame {
 
 export interface DisplayOptions {
   autoplay?: boolean;
+  loop?: boolean;
   branding?: boolean;
-  transition?: 'shimmer' | 'none';
+  transition?: Transition;
   variant?: 'text' | 'image';
   duration?: number;
   interval?: number;

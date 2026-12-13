@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, type RefObject } from "react";
 import {
   CodeField,
   MetaLabel,
@@ -70,9 +70,31 @@ const sections: { id: InspectorPanel; title: string }[] = [
   { id: "advanced", title: "Advanced" },
 ];
 
-export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
+export function Inspector({ expanded, onToggle, settingsPanel, ...context }: FieldContext & {
   expanded: Record<InspectorPanel, boolean>; onToggle: (section: InspectorPanel) => void;
+  settingsPanel: RefObject<HTMLDivElement | null>;
 }) {
+  useEffect(() => {
+    const viewport = settingsPanel.current;
+    const surround = viewport?.parentElement;
+    if (!viewport || !surround) return;
+
+    const updateShadows = () => {
+      surround.toggleAttribute("data-scroll-above", viewport.scrollTop > 1);
+      surround.toggleAttribute("data-scroll-below", viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop > 1);
+    };
+
+    viewport.addEventListener("scroll", updateShadows, { passive: true });
+    const resize = new ResizeObserver(updateShadows);
+    resize.observe(viewport);
+    for (const section of viewport.children) resize.observe(section);
+    updateShadows();
+    return () => {
+      viewport.removeEventListener("scroll", updateShadows);
+      resize.disconnect();
+    };
+  }, [settingsPanel]);
+
   const { state, frame, diagnostic } = context;
   const starter = starterExamples.find(example => example.id === state.activeId);
   const original = starter?.frames.find(item => item.id === frame?.id) ?? (frame && createFrame(frame.id, frame.mode));
@@ -99,7 +121,7 @@ export function Inspector({ expanded, onToggle, ...context }: FieldContext & {
   }
 
   return (
-    <div className="pg-inspector-sections">
+    <div className="pg-inspector-sections" ref={settingsPanel}>
       {sections.map(({ id, title }) => {
         const controls = visibleControls.filter(control => id === "advanced"
           ? control.tier === "advanced"

@@ -34,7 +34,9 @@ While a frame button has focus, use **Alt + Left Arrow** or **Alt + Right Arrow*
 
 Use **Frame** to edit multiline text, a preset or custom SVG path, alignment, scale, and color. **Animation** controls timing and glyph activation. **Appearance** controls display style, glyph size, and glow. Open **Advanced** for grid dimensions, spacing, wrapping, the accessible label, autoplay, and branding. Enter a number in a slider’s readout for a precise value, or double-click to reset it.
 
-**Play sequence** starts at the first frame. Enable **Loop** to repeat or **Autoplay** to start playback now and when loading another starter. Clicking the glyph or activating it with Enter or Space selects the next frame. With reduced motion, use Previous and Next to step through frames without animation. Each frame previews independently, so you can keep editing valid frames while you fix a flagged frame.
+The starter plays in a loop by default. Turn off **Loop** for a one-shot sequence or **Autoplay** to start playback manually. Hover over the glyph to hold playback. Click it or press Enter or Space to advance one frame. An active sequence resumes when the pointer leaves. With reduced motion, use Previous and Next to step through frames without animation.
+
+Choose **JavaScript**, **React**, **Astro**, **Vue**, or **Svelte** under **Code format**, then use **Copy code** to export the entire sequence and its settings.
 
 ## Prepare content
 
@@ -107,22 +109,25 @@ Import from `nanodes` and `nanodes/styles.css` as shown above. The tarball conta
 
 `mountDisplay(host, frames, options?)` accepts prepared `{ ascii, label, color }` frames sharing one rectangular grid. Mount after the browser element exists and call `destroy()` from your framework's cleanup hook. No framework wrapper or peer dependency is required.
 
+Animated transitions treat each UTF-16 code unit as one cell. A change to or from a custom frame containing surrogate code units, such as an emoji outside the Basic Multilingual Plane, shows the target frame immediately.
+
 Display options:
 
 - `variant: 'image' | 'text'` — styling, default `image`.
 - `branding: boolean` — default true for both variants. Set false to remove the badge and its tab stop without changing the display layout.
 - `autoplay: boolean` — default true for multiple frames. When an autoplaying display sits alongside other content, give visitors a pause control using the display controller.
-- `transition: 'shimmer' | 'none'` — default shimmer.
+- `loop: boolean` — default true. Set false to complete playback at the final frame. `show()` can inspect any frame after completion. Calling `play()` from the final frame restarts at the first frame once playback holds clear.
+- `transition` defaults to `'shimmer'` (diagonal shimmer). Use `'none'` for an instant change. The three cell dissolves are `'scatter'` (seeded scatter), `'dither'` (ordered 4 × 4 pattern), and `'cluster'` (3 × 2 tiles). The dissolve values require a build with the new presets. The published `0.1.3` package supports Shimmer and None.
 - `duration` and `interval` — milliseconds, defaults 320 and 3400. Zero duration swaps glyphs immediately; the interval must be positive.
-- `pauseOnHover` and `advanceOnClick` — default true. Disabling click advance also removes button semantics; programmatic selection still works. Focus on an interactive display also holds autoplay.
+- `pauseOnHover` and `advanceOnClick` — default true. Disabling click advance also removes button semantics. Programmatic selection still works.
 - `pauseWhenOffscreen` — default true. IntersectionObserver suspends fully offscreen displays; set false when the host manages visibility. Browsers without IntersectionObserver still honor document visibility and manual pause.
 
-The controller provides `next()`, `show(index)`, `play()`, `pause()`, `setTransition(transition)`, and `destroy()`. Transition changes preserve selection and the playback deadline; choosing `none` settles an active morph immediately. Frames and initial options are snapshotted on mount. Remount to replace content or other configuration.
+The controller provides `next()`, `show(index)`, `play()`, `pause()`, `setTransition(transition)`, and `destroy()`. Transition changes preserve selection and the playback deadline. Choosing an animated transition applies it on the next advance. Choosing `none` settles an active transition immediately. Frames and initial options are snapshotted on mount. Remount to replace content or other configuration.
 
 Playback follows these rules:
 
 - Manual pause persists across selection, hover, focus, visibility, and motion changes; an active visible morph may finish.
-- Hover or focus on the glyph holds autoplay even after a manual advance. Leaving resumes only when no other pause reason applies. Enter advances on press. Space advances on release after a press on that display. Losing focus or hiding the document cancels that press.
+- Hover on the glyph holds autoplay. Click, tap, or keyboard activation advances while preserving playback. Leaving the glyph resumes after a fresh interval when no other pause reason applies. Enter advances on press. Space advances on release after a press on that display. Losing focus or hiding the document cancels that press.
 - Hidden/offscreen displays cancel their work and settle the selected target. Manual selection there is immediate. Returning waits a fresh interval instead of showing a partial shimmer.
 - Reduced motion settles transitions, disables autoplay, and removes CSS hover enlargement/transitions.
 - Destroy removes owned DOM, timers, animation frames, listeners, and observers; repeated destruction and later controls are inert.

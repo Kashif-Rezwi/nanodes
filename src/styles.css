@@ -50,7 +50,8 @@
   transform: translateZ(0);
   backface-visibility: hidden;
   filter: drop-shadow(0 0 var(--nanodes-glow-radius, 12px) color-mix(in srgb, var(--nanodes-color) 45%, transparent));
-  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), filter 0.3s ease;
+  color: var(--nanodes-color);
+  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), filter 0.3s ease, color 0.3s ease;
 }
 
 .nanodes-image > .nanodes-glyph:hover .nanodes-visual-wrapper {
@@ -109,6 +110,32 @@
   pointer-events: none;
   filter: drop-shadow(0 0 var(--nanodes-glow-radius, 10px) color-mix(in srgb, var(--nanodes-accent, #6495ed) 32%, transparent));
 }
+
+/* The sizing anchor and temporary layers share the wrapper's frame color. */
+.nanodes-text-wrapper { color: var(--nanodes-color, var(--nanodes-accent-text, #a9c8ff)); }
+
+.nanodes-visual-wrapper > .nanodes-art,
+.nanodes-text-wrapper > .nanodes-text-art,
+.nanodes-handoff-layer { color: inherit; transition: none; }
+
+[data-nanodes-handoff] { opacity: 0; }
+
+.nanodes-text-wrapper:has(> .nanodes-handoff) { position: relative; }
+
+.nanodes-handoff {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.nanodes-text-wrapper > .nanodes-handoff {
+  place-items: start;
+}
+
+.nanodes-handoff-layer { grid-area: 1 / 1; }
+.nanodes-handoff-layer[hidden] { display: none; }
 
 .nanodes-glyph[role="button"] { cursor: pointer; }
 

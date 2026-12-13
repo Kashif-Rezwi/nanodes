@@ -31,9 +31,9 @@ export function GlyphDisplay() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(true);
+  const isPlaying = playing && !reduced;
   const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [offscreen, setOffscreen] = useState(false);
 
@@ -42,7 +42,6 @@ export function GlyphDisplay() {
     if (!current) return;
     const normalized = (nextIndex + current.frames.length) % current.frames.length;
     indexRef.current = normalized;
-    current.display.setTransition(reduced ? "none" : "shimmer");
     current.display.show(normalized);
     current.glyph.setAttribute(
       "aria-label",
@@ -67,7 +66,7 @@ export function GlyphDisplay() {
   }
 
   const activateGlyph = useEffectEvent(() => {
-    stepBy(1);
+    showFrame(indexRef.current + 1);
   });
 
   useEffect(() => {
@@ -129,12 +128,8 @@ export function GlyphDisplay() {
           setHovered(false);
         }
       }
-      function onFocusIn(event: FocusEvent) {
-        setFocused(isGlyph(event.target));
-      }
       function onFocusOut() {
         spaceTarget.current = null;
-        setFocused(false);
       }
       function onVisibility() {
         setHidden(document.hidden);
@@ -148,7 +143,6 @@ export function GlyphDisplay() {
       element.addEventListener("keyup", onKeyUp, opts);
       element.addEventListener("pointerover", onPointerOver, opts);
       element.addEventListener("pointerout", onPointerOut, opts);
-      element.addEventListener("focusin", onFocusIn, opts);
       element.addEventListener("focusout", onFocusOut, opts);
       document.addEventListener("visibilitychange", onVisibility, opts);
       onVisibility();
@@ -173,20 +167,15 @@ export function GlyphDisplay() {
     }
   }, []);
 
-  useEffect(() => {
-    mounted.current?.display.setTransition(reduced ? "none" : "shimmer");
-    if (reduced && playing) setPlaying(false);
-  }, [reduced, playing]);
-
   const advanceTimer = useEffectEvent(() => {
     showFrame(indexRef.current + 1);
   });
 
   useEffect(() => {
-    if (!playing || reduced || hidden || offscreen || hovered || focused) return;
+    if (!ready || !isPlaying || hidden || offscreen || hovered) return;
     const timer = window.setTimeout(advanceTimer, HERO_INTERVAL_MS);
     return () => window.clearTimeout(timer);
-  }, [playing, index, reduced, hidden, offscreen, hovered, focused]);
+  }, [ready, isPlaying, index, hidden, offscreen, hovered]);
 
   const readout = `${String(index + 1).padStart(2, "0")} / ${String(shapes.length).padStart(2, "0")}`;
 
@@ -220,19 +209,19 @@ export function GlyphDisplay() {
               variant="ghost"
               size="xs"
               className="hero-dock-play"
-              data-playing={playing || undefined}
+              data-playing={isPlaying || undefined}
               disabled={reduced}
-              label={playing ? "Pause specimen" : "Play specimen"}
+              label={isPlaying ? "Pause specimen" : "Play specimen"}
               title={
                 reduced
                   ? "Play specimen (reduced motion is on)"
-                  : playing
+                    : isPlaying
                     ? "Pause specimen"
                     : "Play specimen"
               }
               onClick={togglePlay}
             >
-              <Icon name={playing ? "pause" : "play"} />
+              <Icon name={isPlaying ? "pause" : "play"} />
             </IconButton>
             <IconButton
               variant="ghost"

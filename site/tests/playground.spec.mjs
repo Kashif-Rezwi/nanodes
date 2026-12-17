@@ -69,6 +69,21 @@ for (const width of [1280, 320]) {
         expect(artBox.width).toBeGreaterThan(previewBox.width * (preset.count > 1 ? 0.45 : 0.85));
         if (preset.count === 1) expect(artBox.width / artBox.height).toBeCloseTo(1280 / 704, 1);
         await expect(mockup.getByText(preset.count > 1 ? 'Full Stack Developer' : 'Saturn Atlas', { exact: true })).toBeVisible();
+        if (preset.count > 1) {
+          const name = mockup.getByText('Kashif Rezwi', { exact: true });
+          const description = mockup.getByText(/Building scalable SaaS/);
+          const nameBox = await name.boundingBox();
+          if (width === 320) {
+            const centerX = box => box.x + box.width / 2;
+            expect(nameBox.y).toBeGreaterThan(artBox.y + artBox.height);
+            expect((await description.boundingBox()).y).toBeGreaterThan(nameBox.y + nameBox.height);
+            expect(Math.abs(centerX(artBox) - centerX(previewBox))).toBeLessThanOrEqual(1);
+            await expect(name).toHaveCSS('text-align', 'center');
+            await expect(description).toHaveCSS('text-align', 'center');
+          } else {
+            expect(nameBox.x + nameBox.width).toBeLessThan(artBox.x);
+          }
+        }
         if (preset.count === 1) {
           const btnBox = await card.boundingBox();
           if (width === 320) {
@@ -545,6 +560,23 @@ test('sticky preview keeps keyboard focus visible and resets return focus', asyn
   await frameButton(page, 'Reset animation defaults').press('Enter');
   await expect(animation).toBeFocused();
   await expect(interval).toHaveValue('3400');
+
+  const panel = page.locator('.playground-layout');
+  await panel.evaluate(shell => {
+    window.scrollBy({ top: shell.getBoundingClientRect().bottom - 115, behavior: 'instant' });
+  });
+  await expect.poll(() => panel.evaluate(shell => {
+    const stage = shell.querySelector('.playground-main');
+    const { bottom, left, right } = shell.getBoundingClientRect();
+    const hitStage = x => stage.contains(document.elementFromPoint(x, bottom - 2));
+    return {
+      flush: Math.abs(stage.getBoundingClientRect().bottom - bottom) <= 1,
+      statusFits: stage.querySelector('.playground-status').getBoundingClientRect().bottom < stage.getBoundingClientRect().bottom,
+      center: hitStage((left + right) / 2),
+      leftCorner: hitStage(left + 2),
+      rightCorner: hitStage(right - 2),
+    };
+  })).toEqual({ flush: true, statusFits: true, center: true, leftCorner: false, rightCorner: false });
 });
 
 test('glyph input, transport and frame strip select the same editable frame', async ({ page }) => {

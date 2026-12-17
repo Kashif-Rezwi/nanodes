@@ -67,6 +67,9 @@ function PortfolioPreview({ settings }: { settings: GalleryExample["settings"] }
           </span>
         </div>
         <div className={styles.portfolioHero}>
+          <div className={styles.stage}>
+            <PortfolioStack settings={settings} />
+          </div>
           <div className={styles.heroCopy}>
             <div className={styles.heroIdentity}>
               <p className={styles.heroTitle}>Kashif Rezwi</p>
@@ -79,9 +82,6 @@ function PortfolioPreview({ settings }: { settings: GalleryExample["settings"] }
               <span>— Projects</span>
               <span>— Contact</span>
             </div>
-          </div>
-          <div className={styles.stage}>
-            <PortfolioStack settings={settings} />
           </div>
         </div>
       </div>

@@ -111,12 +111,14 @@
     flex: 1;
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    grid-template-areas: "copy glyph";
     align-items: stretch;
     gap: var(--space-4);
     padding: var(--space-4) var(--space-6) var(--space-6);
   }
 
   .heroCopy {
+    grid-area: copy;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -162,6 +164,7 @@
   }
 
   .stage {
+    grid-area: glyph;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -432,17 +435,18 @@
     min-block-size: 44px;
   }
 
-  @container (max-width: 520px) {
+  @container (max-width: 560px) {
     .portfolioCanvas {
       min-block-size: 0;
     }
 
     .portfolioCanvas::before {
-      mask-image: radial-gradient(ellipse 78% 66% at 50% 66%, #000 32%, transparent 100%);
+      mask-image: radial-gradient(ellipse 78% 66% at 50% 40%, #000 32%, transparent 100%);
     }
 
     .portfolioHero {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "glyph" "copy";
       gap: var(--space-4);
       padding: var(--space-4) var(--space-4) var(--space-6);
     }
@@ -453,14 +457,24 @@
 
     .heroIdentity {
       margin-block: 0;
+      text-align: center;
     }
 
     .heroIntro {
       max-width: 40ch;
+      margin-inline: auto;
     }
 
     .heroCue {
       display: none;
+    }
+
+    .stackHost :global(.nanodes-image) {
+      aspect-ratio: 3 / 2;
+    }
+
+    .stackProgress {
+      justify-content: center;
     }
   }
 

@@ -621,7 +621,6 @@
 @media (max-width: 880px) {
   .playground-layout {
     grid-template-columns: minmax(0, 1fr);
-    overflow: visible;
   }
 
   .playground-timeline {
@@ -638,6 +637,8 @@
     grid-template-rows: auto auto;
     background-color: var(--color-sunken);
     border-bottom: 1px solid var(--color-border-subtle);
+    border-end-start-radius: calc(var(--radius-lg) - 1px);
+    border-end-end-radius: calc(var(--radius-lg) - 1px);
     box-shadow: 0 10px 24px -14px rgb(0 0 0 / 68%);
   }
 
@@ -650,6 +651,17 @@
     inset: var(--pg-stage-inset) var(--pg-stage-inset) 0;
     width: auto;
     height: auto;
+  }
+
+  .playground-actions {
+    padding-block-end: var(--space-2);
+  }
+
+  .playground-status {
+    position: static;
+    width: 100%;
+    min-block-size: var(--space-4);
+    margin-block-start: var(--space-1);
   }
 
   .playground-form {
@@ -666,6 +678,7 @@
 @media (max-width: 880px) and (max-height: 520px) {
   .playground-main {
     position: static;
+    border-radius: 0;
     box-shadow: none;
   }
 }

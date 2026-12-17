@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { CodeBlock } from "./code-block";
 import styles from "./install-block.module.css";
 
@@ -13,7 +13,8 @@ const managers = [
 
 export function InstallBlock() {
   const [selected, setSelected] = useState<(typeof managers)[number]["id"]>("npm");
-  const current = managers.find(item => item.id === selected) ?? managers[0];
+  const selectedIndex = Math.max(0, managers.findIndex(item => item.id === selected));
+  const current = managers[selectedIndex] ?? managers[0];
 
   return (
     <CodeBlock
@@ -22,12 +23,17 @@ export function InstallBlock() {
       language="shell"
       label="Setup commands"
       headerExtra={
-        <div className={styles.tabs} role="group" aria-label="Package manager">
+        <div
+          className={`ui-segments ${styles.tabs}`}
+          data-size="xs"
+          role="group"
+          aria-label="Package manager"
+          style={{ "--segments": managers.length, "--selected": selectedIndex } as CSSProperties}
+        >
           {managers.map(item => (
             <button
               key={item.id}
               type="button"
-              className={styles.tab}
               aria-pressed={selected === item.id}
               onClick={() => setSelected(item.id)}
             >

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { VisuallyHidden } from "@mantine/core";
 import { Button, Icon } from "@/components/ui";
 
 export function CopyButton({
@@ -30,23 +31,35 @@ export function CopyButton({
     timer.current = setTimeout(() => setStatus("idle"), 2400);
   }
 
-  const text =
+  const announcement =
     status === "copied"
       ? "Copied"
       : status === "error"
-        ? "Select code"
-        : "Copy";
+        ? "Copy failed. Select code manually."
+        : "";
 
   return (
     <Button
       variant="secondary"
       size="xs"
       className="copy-button"
-      aria-label={status === "idle" ? label : text}
+      data-status={status}
+      aria-label={status === "idle" ? label : announcement}
       onClick={copy}
     >
-      <Icon name={status === "copied" ? "check" : "copy"} size={14} />
-      <span role="status">{text}</span>
+      <span className="copy-button-state" data-active={status === "idle" || undefined} aria-hidden="true">
+        <Icon name="copy" size={14} />
+        <span>Copy</span>
+      </span>
+      <span className="copy-button-state copy-button-copied" data-active={status === "copied" || undefined} aria-hidden="true">
+        <Icon name="check" size={14} />
+        <span>Copied</span>
+      </span>
+      <span className="copy-button-state copy-button-error" data-active={status === "error" || undefined} aria-hidden="true">
+        <Icon name="copy" size={14} />
+        <span>Failed</span>
+      </span>
+      <VisuallyHidden role="status">{announcement}</VisuallyHidden>
     </Button>
   );
 }

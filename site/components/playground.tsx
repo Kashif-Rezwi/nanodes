@@ -120,7 +120,10 @@ export function Playground() {
         || document.querySelector<HTMLElement>('.playground button[aria-label="Add frame"]');
       nextFocus.current = null;
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: target.id === "playground-title" ? "start" : "nearest", inline: "nearest", behavior: "instant" });
+      const scrollTarget = target?.id === "playground-title"
+        ? document.getElementById("playground") ?? target
+        : target;
+      scrollTarget?.scrollIntoView({ block: target?.id === "playground-title" ? "start" : "nearest", inline: "nearest", behavior: "instant" });
     }
   }, [state, selectedId]);
 
@@ -176,12 +179,19 @@ export function Playground() {
     const example = starterExamples.find((entry) => entry.id === id);
     if (!example) return;
     setPendingStarter(null);
-    const settings = gallery ? { ...defaults, ...gallery.settings } : state.settings;
+    const resetGalleryBaseline = !gallery
+      && state.galleryBaseline !== undefined
+      && sameSettings(state.settings, state.galleryBaseline);
+    const settings = gallery
+      ? { ...defaults, ...gallery.settings }
+      : resetGalleryBaseline
+        ? defaults
+        : state.settings;
     function apply(frames: readonly FrameDraft[]) {
       if (gallery) nextFocus.current = "playground-title";
       commitEdit({
         ...state, drafts: frames, selectedId: frames[0].id, activeId: id, settings,
-        galleryBaseline: gallery ? settings : state.galleryBaseline,
+        galleryBaseline: gallery ? settings : resetGalleryBaseline ? undefined : state.galleryBaseline,
       }, "remount");
       if (frames.length > 1 && settings.autoplay) preview.autoplay(true);
       if (id === "saturn") setExpanded(current => ({ ...current, frame: true }));
@@ -218,7 +228,7 @@ export function Playground() {
     } else if (gallery) {
       const heading = document.getElementById("playground-title");
       heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({ block: "start", behavior: "instant" });
+      (document.getElementById("playground") ?? heading)?.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }
 
@@ -338,7 +348,7 @@ export function Playground() {
           <MetaLabel uppercase className="section-kicker">PLAYGROUND</MetaLabel>
           <h2 id="playground-title" tabIndex={-1}>Compose and preview live.</h2>
         </div>
-        <p className="playground-hint">Start from a preset, or paste any SVG path or image.</p>
+        <p className="playground-hint">Pick a starter, paste an SVG path, or upload a PNG or JPEG.</p>
       </div>
       <Panel className="playground-layout">
         <div className="playground-timeline">
@@ -412,6 +422,7 @@ export function Playground() {
                 variant="ghost"
                 size="xs"
                 className="playground-play"
+                data-playing={isPlaying || undefined}
                 disabled={playDisabled}
                 label={playLabel}
                 aria-describedby={reducedBlocked ? "playground-motion-note" : undefined}
@@ -446,7 +457,7 @@ export function Playground() {
               )}
               {infoNotice && <div className="playground-notice" role="status">{infoNotice}</div>}
               <VisuallyHidden role="status">
-                {isPlaying ? "Playing sequence." : preview.playback === "paused" ? "Sequence paused."
+                {isPlaying && !preview.holding ? "Playing sequence." : preview.playback === "paused" ? "Sequence paused."
                   : preview.playback === "finished" ? "Sequence finished." : ""}
               </VisuallyHidden>
             </div>
@@ -467,7 +478,6 @@ export function Playground() {
           </div>
         </aside>
       </Panel>
-      <span className="pg-export-notice" role="status">{exportNotice?.message ?? ""}</span>
       <Modal
         opened={pendingStarter !== null}
         onClose={() => setPendingStarter(null)}
@@ -478,8 +488,8 @@ export function Playground() {
         centered
       >
         <p>{pendingStarter?.gallery
-          ? "Open this example? It will replace your current frames and settings."
-          : "Load the starter example? Your current frames will be replaced."}</p>
+          ? "Open this example? It will replace your current frames and settings. You can undo this anytime."
+          : "Load the starter example? Your current frames will be replaced. You can undo this anytime."}</p>
         <div className="playground-confirm">
           <Button variant="secondary" size="sm" data-autofocus onClick={() => setPendingStarter(null)}>
             Cancel
@@ -500,6 +510,7 @@ export function Playground() {
           {editor}
         </div>
       </section>
+      <span className="pg-export-notice" role="status">{exportNotice?.message ?? ""}</span>
     </>
   );
 }

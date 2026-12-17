@@ -114,6 +114,7 @@
 }
 .addSlot { flex: none; display: flex; }
 .starterChevron, .starterIcon { color: var(--color-text-muted); }
+.starters { white-space: nowrap; }
 .starterChevron { transition: transform var(--motion-fast); }
 .starters[aria-expanded="true"] .starterChevron {
   transform: rotate(180deg);
@@ -136,8 +137,11 @@
   .frame[data-removable][data-selected] { --pg-frame-number: none; --pg-frame-remove: block; }
   .frame:not([data-selected]) .remove:not(:focus-visible) { pointer-events: none; }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px) and (min-width: 481px) {
   .starterLabel, .starterChevron { display: none; }
   .starterIcon { display: block; }
   .starters { width: var(--control-sm); padding-inline: 0; }
+}
+@media (max-width: 360px) {
+  .starters { padding-inline: 10px; gap: 6px; }
 }

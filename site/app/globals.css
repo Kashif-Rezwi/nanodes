@@ -6,8 +6,8 @@
 
 @layer base {
   :root {
-    --header-height: 80px;
-    --section-padding: clamp(40px, 6vh, 80px);
+    --header-height: 72px;
+    --section-padding: clamp(48px, 6svh, 80px);
     background: var(--color-bg);
     color: var(--color-text-primary);
     font-family: var(--font-body), sans-serif;
@@ -145,7 +145,7 @@
   /* Header & Navigation */
   .site-header {
     block-size: var(--header-height);
-    border-bottom: 1px solid var(--color-border-subtle);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border-subtle) 42%, transparent);
   }
 
   .navigation {
@@ -213,16 +213,16 @@
     display: grid;
     grid-template-rows: 1fr auto;
     min-block-size: calc(100vh - var(--header-height));
-    min-block-size: calc(100svh - var(--header-height));
-    min-block-size: calc(100dvh - var(--header-height));
+    min-block-size: clamp(608px, calc(100svh - var(--header-height)), 900px);
+    overflow-x: clip;
   }
 
   .hero {
     display: grid;
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: 1.08fr 1fr;
     align-items: center;
     gap: 56px;
-    padding-block: 80px 72px;
+    padding-block: 64px 56px;
   }
 
   .hero-copy {
@@ -272,13 +272,13 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     padding-block: 24px;
-    border-block: 1px solid var(--color-border-subtle);
+    border-block-start: 1px solid color-mix(in srgb, var(--color-border-subtle) 45%, transparent);
   }
 
   .feature-strip dl {
     margin: 0;
     padding-inline: 32px;
-    border-left: 1px solid var(--color-border-subtle);
+    border-left: 1px solid color-mix(in srgb, var(--color-border-subtle) 45%, transparent);
   }
 
   .feature-strip dl:first-child {
@@ -301,13 +301,20 @@
   }
 
   .feature-strip dt::before {
-    content: "";
-    width: 5px;
-    height: 5px;
+    content: "░";
     flex: none;
-    border-radius: 1px;
-    background: var(--color-accent);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 45%, transparent);
+    font: 700 11px / 1 var(--font-mono);
+    color: var(--color-accent);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  }
+
+  .feature-strip dl:nth-child(2) dt::before {
+    content: "▒";
+  }
+
+  .feature-strip dl:nth-child(3) dt::before {
+    content: "█";
+    font-size: 9px;
   }
 
   .feature-strip dd {
@@ -317,12 +324,42 @@
     line-height: 1.6;
   }
 
-  /* Sections & Headings */
+  /* Sections, Bands & Open Breathers */
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+
+  .band-deep {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .band-deep::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(-0.55 * var(--section-gap));
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      var(--color-bg) 0%,
+      color-mix(in srgb, var(--color-bg) 76%, var(--color-bg-deep)) 6%,
+      color-mix(in srgb, var(--color-bg) 24%, var(--color-bg-deep)) 14%,
+      var(--color-bg-deep) 22%,
+      var(--color-bg-deep) 78%,
+      color-mix(in srgb, var(--color-bg) 24%, var(--color-bg-deep)) 86%,
+      color-mix(in srgb, var(--color-bg) 76%, var(--color-bg-deep)) 94%,
+      var(--color-bg) 100%
+    );
+  }
+
   .section,
   .closing-screen {
     min-block-size: 100vh;
-    min-block-size: 100svh;
-    min-block-size: 100dvh;
+    min-block-size: var(--section-stage);
     padding-block: var(--section-padding);
     scroll-margin-block-start: 0;
   }
@@ -338,7 +375,7 @@
     justify-content: space-between;
     align-items: flex-end;
     gap: var(--space-6);
-    margin-bottom: 32px;
+    margin-bottom: var(--space-8);
   }
 
   .section-kicker {
@@ -346,14 +383,29 @@
     margin-bottom: 12px;
   }
 
+  .playground-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+  }
+
   .playground-heading .section-kicker {
     margin-bottom: 8px;
   }
 
+  .playground-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
   .section h2,
   .get-started h2 {
-    font-size: clamp(30px, 3vw, 38px);
-    line-height: 1.2;
+    font-size: clamp(34px, 3.8vw, 48px);
+    line-height: 1.12;
     letter-spacing: -0.045em;
     text-wrap: balance;
   }
@@ -370,22 +422,21 @@
     list-style: none;
     padding: 0;
     margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
   }
 
   .how-steps li {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 20px;
-    padding-block: 24px;
-    border-bottom: 1px solid var(--color-border-subtle);
+    display: block;
+    padding-block: 0;
   }
 
   .how-steps li:first-child {
-    padding-top: 4px;
+    padding-top: 0;
   }
 
   .how-steps li:last-child {
-    border: 0;
     padding-bottom: 0;
   }
 
@@ -413,6 +464,12 @@
     min-width: 0;
   }
 
+  .code-window-top {
+    container-type: inline-size;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+
   .code-window-title {
     display: inline-flex;
     align-items: center;
@@ -431,13 +488,14 @@
   .code-file-name {
     color: var(--color-text-secondary);
     font-size: var(--text-xs);
+    white-space: nowrap;
   }
 
   .copy-button {
     min-width: 78px;
   }
 
-  .code-window pre {
+  .code-window-body > pre {
     overflow-x: auto;
     margin: 0;
     padding: 22px 24px;
@@ -448,19 +506,33 @@
     scrollbar-color: var(--color-border-strong) transparent;
   }
 
-  .code-window pre:focus-visible {
+  .code-window-body > pre:focus-visible {
     outline: var(--focus-width) solid var(--focus-color);
     outline-offset: -2px;
     border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
   }
 
-  .code-window-shell pre {
+  .code-window-shell .code-window-body > pre {
     line-height: 2;
+  }
+
+  .code-window-body > pre > code {
+    display: inline-block;
+    min-width: 100%;
   }
 
   .code-line {
     display: block;
     min-height: 1.9em;
+    margin-inline: -24px;
+    padding-inline: 24px;
+    border-inline-start: 2px solid transparent;
+    transition: background-color var(--motion-fast), border-color var(--motion-fast);
+  }
+
+  .code-line-active {
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border-inline-start-color: var(--color-accent);
   }
 
   .syntax-keyword {
@@ -491,11 +563,99 @@
     font-size: var(--text-2xs);
   }
 
+  .example-note .text-link {
+    font-size: inherit;
+    min-height: 28px;
+    vertical-align: baseline;
+  }
+
   /* Get Started & Footer */
   .closing-screen {
+    position: relative;
+    isolation: isolate;
     display: grid;
     grid-template-rows: 1fr auto;
+    margin-block-start: var(--section-gap);
     padding-block: 0;
+    overflow-x: clip;
+  }
+
+  .closing-screen::after {
+    content: "";
+    position: absolute;
+    inset: calc(-0.55 * var(--section-gap)) 0 0;
+    z-index: -2;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      var(--color-bg) 0%,
+      color-mix(in srgb, var(--color-bg) 76%, var(--color-bg-deep)) 7%,
+      color-mix(in srgb, var(--color-bg) 24%, var(--color-bg-deep)) 16%,
+      var(--color-bg-deep) 25%,
+      var(--color-bg-deep) 100%
+    );
+  }
+
+  .closing-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 52% 28% at 50% 34%,
+      color-mix(in srgb, var(--color-brand) 8%, transparent) 0%,
+      color-mix(in srgb, var(--color-brand) 2.5%, transparent) 38%,
+      transparent 68%
+    );
+  }
+
+  .closing-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-12);
+    padding-block: clamp(var(--space-12), 7svh, 88px);
+  }
+
+  .closing-glyph-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .closing-glyph-host {
+    --nanodes-font-mono: var(--font-mono);
+    --nanodes-color: var(--color-brand);
+    --nanodes-accent: var(--color-brand);
+    --nanodes-accent-text: var(--color-brand);
+    --nanodes-font-size: clamp(0.75rem, 1.55vw, 1.15rem);
+    --nanodes-glow-radius: 14px;
+    --pg-focus-inset: -6px;
+    width: min(100%, 640px);
+  }
+
+  .closing-glyph-host .nanodes-display {
+    display: flex;
+    justify-content: center;
+  }
+
+  .closing-glyph-host .nanodes-text {
+    margin: 0;
+  }
+
+  .closing-glyph-host .nanodes-glyph {
+    position: relative;
+    padding: var(--space-3) var(--space-6);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+
+  .closing-glyph-hint {
+    font: var(--text-2xs) / 1.4 var(--font-mono);
+    color: color-mix(in srgb, var(--color-text-muted) 80%, transparent);
+    letter-spacing: 0.04em;
   }
 
   .get-started {
@@ -503,8 +663,6 @@
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     align-items: center;
     gap: var(--space-16);
-    padding-block: var(--section-padding);
-    border-top: 1px solid var(--color-border-subtle);
   }
 
   .get-started-copy > p {
@@ -523,7 +681,7 @@
     flex-wrap: wrap;
     gap: 16px 32px;
     padding-block: 24px;
-    border-top: 1px solid var(--color-border-subtle);
+    border-top: 1px solid color-mix(in srgb, var(--color-border-subtle) 42%, transparent);
   }
 
   .creator {
@@ -594,8 +752,31 @@
     height: 18px;
   }
 
+  .brand-wordmark-host {
+    width: 100%;
+    height: 100%;
+  }
+
+  .brand-wordmark .nanodes-text {
+    margin: 0;
+  }
+
   .hero-specimen {
+    position: relative;
     min-width: 0;
+  }
+
+  .hero-specimen::before {
+    content: "";
+    position: absolute;
+    inset: -12% -8%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at 50% 48%,
+      color-mix(in srgb, var(--color-accent) 10%, transparent) 0%,
+      transparent 66%
+    );
   }
 
   .glyph-renderer {
@@ -674,6 +855,7 @@
   .hero-specimen-controls {
     display: flex;
     justify-content: center;
+    min-block-size: 42px;
   }
 
   .hero-dock {
@@ -694,6 +876,27 @@
   @media (forced-colors: active) {
     .glyph-renderer .nanodes-glyph:focus-visible::after {
       border-color: Highlight;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes stage-enter {
+        from {
+          opacity: 0.25;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .stage-reveal {
+        animation: stage-enter linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 22%;
+      }
     }
   }
 
@@ -721,9 +924,34 @@
     }
   }
 
+  @media (max-width: 880px) {
+    :root {
+      --section-gap: clamp(72px, 12vw, 112px);
+    }
+
+    main {
+      gap: var(--section-gap);
+    }
+
+    .section,
+    .closing-screen {
+      min-block-size: 0;
+      padding-block: clamp(56px, 10vw, 88px);
+    }
+
+    .closing-screen {
+      margin-block-start: var(--section-gap);
+      padding-block: 0;
+    }
+  }
+
   @media (max-width: 800px) {
     .container {
       width: calc(100% - var(--space-12));
+    }
+
+    .intro-screen {
+      min-block-size: 0;
     }
 
     :root {
@@ -922,25 +1150,14 @@
 
     .how-steps {
       grid-template-columns: 1fr;
-      gap: 0;
+      gap: var(--space-2);
     }
 
     .how-steps li,
     .how-steps li:first-child,
     .how-steps li:last-child {
-      display: grid;
-      grid-template-columns: 24px minmax(0, 1fr);
-      gap: var(--space-4);
-      padding-block: 20px;
-      border-bottom: 1px solid var(--color-border-subtle);
-    }
-
-    .how-steps li:first-child {
-      padding-top: 0;
-    }
-
-    .how-steps li:last-child {
-      padding-bottom: 0;
+      display: block;
+      padding: 0;
       border: 0;
     }
 
@@ -952,9 +1169,19 @@
       font-size: 18px;
     }
 
-    .code-window pre {
+    .code-window-body > pre {
       padding: 20px 16px;
       font-size: var(--text-2xs);
+    }
+
+    .code-window-body > pre > code {
+    display: inline-block;
+    min-width: 100%;
+  }
+
+  .code-line {
+      margin-inline: -16px;
+      padding-inline: 16px;
     }
 
     .code-window-top {
@@ -968,6 +1195,15 @@
     .get-started {
       grid-template-columns: 1fr;
       gap: 28px;
+    }
+
+    .closing-glyph-host {
+      --nanodes-font-size: clamp(0.65rem, 3.6vw, 0.95rem);
+      --pg-focus-inset: -2px;
+    }
+
+    .closing-glyph-host .nanodes-glyph {
+      padding: var(--space-2) var(--space-3);
     }
 
     .get-started .hero-actions {

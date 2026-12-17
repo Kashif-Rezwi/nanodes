@@ -194,8 +194,8 @@ export function GlyphDisplay() {
           </p>
         )}
       </div>
-      {ready && !error && (
-        <div className="hero-specimen-controls">
+      <div className="hero-specimen-controls">
+        {ready && !error && (
           <Dock label="Hero specimen controls" className="hero-dock">
             <IconButton
               variant="ghost"
@@ -234,8 +234,8 @@ export function GlyphDisplay() {
             <DockDivider />
             <DockReadout>{readout}</DockReadout>
           </Dock>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

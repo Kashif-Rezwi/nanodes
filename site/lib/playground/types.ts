@@ -2,7 +2,7 @@ import type { DisplayOptions, SvgNode as NanodesSvg, TextNode as NanodesText } f
 import type { RasterImage } from "./raster";
 
 export type FrameMode = "text" | "svg" | "composed";
-export type StarterId = "text" | "image" | "composed" | "saturn";
+export type StarterId = "text" | "image" | "composed" | "saturn" | "stack";
 export type UpdateStrategy = "cssVar" | "controller" | "remount";
 export type TextNode = NanodesText & { id: string; role: "body" | "caption" };
 export type SvgNode = NanodesSvg & { id: string; preset: string };
@@ -66,6 +66,7 @@ export interface EditorState {
   selectedId: string | null;
   activeId: StarterId;
   settings: Settings;
+  galleryBaseline?: Settings;
 }
 
 export interface Diagnostic { message: string; field?: "path" | "text" | "raster" }

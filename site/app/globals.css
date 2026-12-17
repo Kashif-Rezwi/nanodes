@@ -650,7 +650,12 @@
     padding: 20px 28px 8px;
   }
 
-  .glyph-hero .glyph-surface::before {
+  .glyph-dot-surface {
+    position: relative;
+    isolation: isolate;
+  }
+
+  :is(.glyph-hero .glyph-surface, .glyph-dot-surface)::before {
     content: "";
     position: absolute;
     inset: 0;

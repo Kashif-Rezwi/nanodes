@@ -13,19 +13,26 @@ import {
   type EditorState,
   type FrameDraft,
   type FrameMode,
+  type Settings,
   type StarterId,
   type UpdateStrategy,
   usesRaster,
 } from "@/lib/playground/types";
 import { decodeRaster, type RasterImage } from "@/lib/playground/raster";
+import type { GalleryExample } from "@/lib/playground/gallery";
 import { editorHistoryReducer, historyCommand } from "@/lib/playground-history";
 import { CopyCodeButton, DownloadFrameButton } from "./playground/ExportActions";
 import { Inspector } from "./playground/Inspector";
 import { useNanodesDisplay } from "./playground/useNanodesDisplay";
 import { PlaygroundFrames, StarterExamples } from "./playground-frames";
+import { UseCaseGallery } from "./use-case-gallery";
 
 const fallbackText = frameName(defaultExample.frames[0]);
 const fallback = prepareTextFrame(fallbackText, { columns: defaults.columns, align: "center" });
+
+function sameSettings(left: Settings, right: Settings) {
+  return (Object.keys(defaults) as (keyof Settings)[]).every(key => left[key] === right[key]);
+}
 
 export function Playground() {
   const [history, dispatch] = useReducer(editorHistoryReducer, {
@@ -34,7 +41,9 @@ export function Playground() {
   });
   const state = history.present;
   const { drafts, selectedId, activeId } = state;
-  const [pendingStarter, setPendingStarter] = useState<StarterId | null>(null);
+  const [pendingStarter, setPendingStarter] = useState<{ id: StarterId; gallery?: GalleryExample } | null>(null);
+  const dialogOrigin = useRef("playground-starters");
+  const confirmedGallery = useRef<GalleryExample | null>(null);
   const [expanded, setExpanded] = useState({ frame: true, animation: false, appearance: false, advanced: false });
   const [exportNotice, setExportNotice] = useState<{ id: number; message: string } | null>(null);
   const [feedback, setFeedback] = useState("");
@@ -102,7 +111,7 @@ export function Playground() {
         || document.querySelector<HTMLElement>('.playground button[aria-label="Add frame"]');
       nextFocus.current = null;
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      target?.scrollIntoView({ block: target.id === "playground-title" ? "start" : "nearest", inline: "nearest", behavior: "instant" });
     }
   }, [state, selectedId]);
 
@@ -154,13 +163,18 @@ export function Playground() {
     );
   }
 
-  function loadStarter(id: StarterId) {
+  function loadStarter(id: StarterId, gallery?: GalleryExample) {
     const example = starterExamples.find((entry) => entry.id === id);
     if (!example) return;
     setPendingStarter(null);
+    const settings = gallery ? { ...defaults, ...gallery.settings } : state.settings;
     function apply(frames: readonly FrameDraft[]) {
-      commitEdit({ ...state, drafts: frames, selectedId: frames[0].id, activeId: id }, "remount");
-      if (frames.length > 1 && state.settings.autoplay) preview.autoplay(true);
+      if (gallery) nextFocus.current = "playground-title";
+      commitEdit({
+        ...state, drafts: frames, selectedId: frames[0].id, activeId: id, settings,
+        galleryBaseline: gallery ? settings : state.galleryBaseline,
+      }, "remount");
+      if (frames.length > 1 && settings.autoplay) preview.autoplay(true);
       if (id === "saturn") setExpanded(current => ({ ...current, frame: true }));
     }
     const asset = example.rasterAsset;
@@ -182,11 +196,38 @@ export function Playground() {
     }, () => notifyExport("The README banner could not load. Try opening it again."));
   }
 
-  function requestStarter(id: StarterId) {
-    cancelRasterImport();
+  function requestStarter(id: StarterId, gallery?: GalleryExample) {
+    if (!gallery) cancelRasterImport();
     const clean = starterFrames?.length === frameCount && drafts.every((item, index) => item === starterFrames[index]);
-    if (!clean) setPendingStarter(id);
-    else if (id !== activeId) loadStarter(id);
+    if (!clean || (gallery && (rasterLoading || !sameSettings(state.settings, state.galleryBaseline ?? defaults)))) {
+      dialogOrigin.current = gallery ? `gallery-open-${id}` : "playground-starters";
+      setPendingStarter({ id, gallery });
+      return;
+    }
+    if (id !== activeId || (gallery && !sameSettings(state.settings, { ...defaults, ...gallery.settings }))) {
+      loadStarter(id, gallery);
+    } else if (gallery) {
+      const heading = document.getElementById("playground-title");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }
+
+  function confirmStarter() {
+    if (!pendingStarter) return;
+    if (pendingStarter.gallery) {
+      confirmedGallery.current = pendingStarter.gallery;
+      setPendingStarter(null);
+    } else {
+      loadStarter(pendingStarter.id);
+    }
+  }
+
+  function finishStarterDialog() {
+    const gallery = confirmedGallery.current;
+    confirmedGallery.current = null;
+    document.getElementById(dialogOrigin.current)?.focus({ preventScroll: true });
+    if (gallery) loadStarter(gallery.id, gallery);
   }
 
   function addFrame(mode: FrameMode) {
@@ -274,7 +315,7 @@ export function Playground() {
     }
   }
 
-  return (
+  const editor = (
     <div className="playground" onFocus={revealInspectorFocus} onKeyDown={handleHistory} onClickCapture={(event) => {
       // Keep keyboard shortcuts available after Safari pointer interactions.
       const target = event.target;
@@ -285,7 +326,7 @@ export function Playground() {
     }}>
       <div className="playground-heading">
         <MetaLabel uppercase className="section-kicker">PLAYGROUND</MetaLabel>
-        <h2 id="playground-title">Compose and preview live.</h2>
+        <h2 id="playground-title" tabIndex={-1}>Compose and preview live.</h2>
       </div>
       <Panel className="playground-layout">
         <div className="playground-timeline">
@@ -418,22 +459,33 @@ export function Playground() {
       <Modal
         opened={pendingStarter !== null}
         onClose={() => setPendingStarter(null)}
-        onExitTransitionEnd={() => document.getElementById("playground-starters")?.focus({ preventScroll: true })}
+        onExitTransitionEnd={finishStarterDialog}
         title="Replace sequence"
         returnFocus={false}
         classNames={{ content: "ui-popup" }}
         centered
       >
-        <p>Load the starter example? Your current frames will be replaced.</p>
+        <p>{pendingStarter?.gallery
+          ? "Open this example? It will replace your current frames and settings."
+          : "Load the starter example? Your current frames will be replaced."}</p>
         <div className="playground-confirm">
           <Button variant="secondary" size="sm" data-autofocus onClick={() => setPendingStarter(null)}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" onClick={() => pendingStarter && loadStarter(pendingStarter)}>
+          <Button variant="primary" size="sm" onClick={confirmStarter}>
             Replace sequence
           </Button>
         </div>
       </Modal>
     </div>
+  );
+
+  return (
+    <>
+      <UseCaseGallery onOpen={example => requestStarter(example.id, example)} />
+      <section className="section container" id="playground" aria-labelledby="playground-title">
+        {editor}
+      </section>
+    </>
   );
 }

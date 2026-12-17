@@ -76,13 +76,7 @@ export default function Home() {
             </dl>
           </section>
         </div>
-        <section
-          className="section container"
-          id="playground"
-          aria-labelledby="playground-title"
-        >
-          <Playground />
-        </section>
+        <Playground />
         <section
           className="section container"
           id="how-it-works"

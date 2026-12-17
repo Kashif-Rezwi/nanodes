@@ -38,6 +38,8 @@ The starter plays in a loop by default. Turn off **Loop** for a one-shot sequenc
 
 Choose **JavaScript**, **React**, **Astro**, **Vue**, or **Svelte** under **Code format**, then use **Copy code** to export the entire sequence and its settings.
 
+In **Frame → Image**, select **PNG or JPEG** to sample a local image into the glyph grid. Use **Dark details** for dark marks and **Light details** for light marks. The **README banner** starter shows a single Saturn image you can restyle and download with **Download frame as PNG**. For sequences containing raster images, **Copy code** includes the sampled glyph rows so the design runs independently of the source file.
+
 ## Prepare content
 
 ```js

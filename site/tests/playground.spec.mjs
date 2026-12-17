@@ -777,6 +777,249 @@ async function downloadPng(page, number) {
   return readFile(await download.path());
 }
 
+async function rasterFixture(page, type) {
+  const encoded = await page.evaluate(type => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 60;
+    canvas.height = 40;
+    const ctx = canvas.getContext('2d');
+    if (type === 'image/jpeg') {
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, 60, 40);
+    }
+    ctx.fillStyle = 'black';
+    ctx.fillRect(0, 0, 20, 40);
+    ctx.fillStyle = type === 'image/png' ? 'rgba(0, 0, 0, 0.5)' : '#888';
+    ctx.fillRect(20, 0, 20, 40);
+    return canvas.toDataURL(type).split(',')[1];
+  }, type);
+  return Buffer.from(encoded, 'base64');
+}
+
+const rasterInput = page => page.locator('input[aria-label="PNG or JPEG file"]');
+
+async function chooseRasterSource(page) {
+  await page.getByRole('radio', { name: 'Image', exact: true }).check();
+  await page.getByRole('radio', { name: 'PNG or JPEG', exact: true }).check();
+}
+
+test('PNG input fits the glyph grid and exports the current mixed sequence', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await captureCopy(page);
+  await chooseRasterSource(page);
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  await expect(copy).toBeDisabled();
+  const file = { name: 'source-example.png', mimeType: 'image/png', buffer: await rasterFixture(page, 'image/png') };
+  const chooser = page.waitForEvent('filechooser');
+  await frameButton(page, 'Choose image').press('Enter');
+  await (await chooser).setFiles(file);
+  await expect(page.getByText('source-example.png · 60 × 40')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  const rows = (await art(page).textContent()).split('\n');
+  expect(rows).toHaveLength(20);
+  expect(rows.every(row => row.length === 52)).toBe(true);
+  expect(rows[10]).toMatch(/█.*▒.* +$/);
+  expect(rows[10][46]).toBe(' ');
+
+  await page.getByRole('radio', { name: 'Light details', exact: true }).check();
+  await expect(page.getByText(/No visible glyphs/)).toBeVisible();
+  await expect(copy).toBeDisabled();
+  await frameButton(page, 'Undo').press('Enter');
+  await expect(copy).toBeEnabled();
+  await frameButton(page, 'Redo').press('Enter');
+  await expect(copy).toBeDisabled();
+  await frameButton(page, 'Undo').press('Enter');
+  await frameButton(page, 'Advanced').click();
+  await page.evaluate(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    window.canvasReads = 0;
+    HTMLCanvasElement.prototype.getContext = function (...args) {
+      const context = getContext.apply(this, args);
+      if (args[0] === '2d' && context) {
+        const getImageData = context.getImageData.bind(context);
+        context.getImageData = (...rect) => {
+          window.canvasReads++;
+          return getImageData(...rect);
+        };
+      }
+      return context;
+    };
+  });
+  await numeric(page, 'Grid width', 60);
+  await expect(copy).toBeEnabled();
+  const widthChangeReads = await page.evaluate(() => window.canvasReads);
+  expect(widthChangeReads).toBeGreaterThan(0);
+  const inkWidth = rows => Math.max(...rows.map(row => row.trim().length));
+  const beforeHeightEdit = inkWidth((await art(page).textContent()).split('\n'));
+  await numeric(page, 'Fixed height', 21);
+  await expect(copy).toBeEnabled();
+  expect(await page.evaluate(() => window.canvasReads)).toBe(widthChangeReads);
+  const sampled = await art(page).textContent();
+  expect(sampled.split('\n')).toHaveLength(21);
+  expect(sampled.split('\n').every(row => row.length === 60)).toBe(true);
+  expect(inkWidth(sampled.split('\n'))).toBeGreaterThan(beforeHeightEdit);
+  await page.getByRole('radio', { name: 'Auto', exact: true }).check();
+  await expect(copy).toBeEnabled();
+  const auto = await art(page).textContent();
+  expect(auto.split('\n').length).toBeGreaterThan(21);
+  await page.getByLabel('Frame color hex').fill('#ee5522');
+  const png = await downloadPng(page, 1);
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect(await counter(page).textContent()).toContain('Frame 1 of 3');
+  const pixels = await page.evaluate(async data => {
+    const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    const values = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    bitmap.close();
+    let orange = 0;
+    for (let i = 0; i < values.length; i += 4) {
+      if (values[i] >= 215 && values[i + 1] < 100 && values[i + 2] < 65) orange++;
+    }
+    return { orange, corner: Array.from(values.slice(0, 4)) };
+  }, png.toString('base64'));
+  expect(pixels.orange).toBeGreaterThan(1000);
+  expect(pixels.corner).toEqual([22, 27, 35, 255]);
+
+  const format = page.getByRole('combobox', { name: 'Code format' });
+  for (const label of ['JavaScript', 'React', 'Astro', 'Vue', 'Svelte']) {
+    await format.click();
+    await page.getByRole('option', { name: label, exact: true }).click();
+    await copy.press('Enter');
+    const code = await page.evaluate(() => window.copied);
+    const payload = JSON.parse(code.match(/const frames = (\[[\s\S]+?\n\]);/)[1]);
+    expect(payload).toHaveLength(3);
+    expect(payload[0]).toEqual({ ascii: auto, label: 'Raster image', color: '#ee5522' });
+    expect(payload[1].label).toBe('Orbit: ATLAS');
+    expect(payload[2].label).toBe('Blocks: TOOLKIT');
+    expect(code).not.toContain('source-example.png');
+    expect(code).not.toContain('prepareFrames');
+    expect(code).toContain('display.destroy()');
+    if (label === 'Astro') {
+      const serialize = code.match(/const design = ([\s\S]+?);\n---/)[1];
+      const attribute = new Function('settings', 'frames', 'return ' + serialize)({}, payload);
+      expect(attribute).toMatch(/^[\x20-\x7e]+$/);
+      expect(JSON.parse(attribute).frames).toEqual(payload);
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('JPEG orientation, failed replacements and obsolete imports preserve the accepted design', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await chooseRasterSource(page);
+  const jpeg = await rasterFixture(page, 'image/jpeg');
+  // EXIF orientation 6 rotates the 60 × 40 source clockwise.
+  const exif = Buffer.from('ffe1002245786966000049492a0008000000010012010300010000000600000000000000', 'hex');
+  const oriented = Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]);
+  await rasterInput(page).setInputFiles({ name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: oriented });
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  await expect(page.getByText('portrait.jpg · 40 × 60')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  const original = await art(page).textContent();
+  const rows = original.split('\n');
+  expect(rows[1]).toContain('█');
+  expect(rows.at(-2)).not.toContain('█');
+
+  for (const [buffer, message] of [
+    [Buffer.from('not an image'), /Choose a PNG or JPEG image/],
+    [Buffer.from('89504e470d0a1a0a0000000d494844520000300000003000080600000000000000', 'hex'), /16 megapixels/],
+    [oriented.subarray(0, 5), /incomplete or damaged/],
+  ]) {
+    await rasterInput(page).setInputFiles({ name: 'bad.jpg', mimeType: 'image/jpeg', buffer });
+    await expect(page.locator('#pg-raster-error')).toHaveText(message);
+    await expect(page.locator('#pg-raster-error')).toContainText('Kept the previous image.');
+    await expect(copy).toBeEnabled();
+    expect(await art(page).textContent()).toBe(original);
+  }
+
+  const transparent = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]);
+  await rasterInput(page).setInputFiles({ name: 'transparent.png', mimeType: 'image/png', buffer: Buffer.from(transparent, 'base64') });
+  await expect(page.locator('#pg-raster-error')).toHaveText('This image has no visible pixels. Kept the previous image.');
+  await expect(page.getByText('portrait.jpg · 40 × 60')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeEnabled();
+  expect(await art(page).textContent()).toBe(original);
+
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      if (this.name === 'slow.jpg') {
+        return new Promise(resolve => { window.finishRead = () => read.call(this).then(resolve); });
+      }
+      return read.call(this);
+    };
+  });
+  await rasterInput(page).setInputFiles({ name: 'slow.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+  await expect(page.getByText('Reading image…')).toBeVisible();
+  await expect(copy).toBeDisabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeDisabled();
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  await page.evaluate(() => window.finishRead());
+  await frameButton(page, 'Frame 1: Raster image').click();
+  await expect(page.getByText('portrait.jpg · 40 × 60')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  expect(await art(page).textContent()).toBe(original);
+});
+
+test('the README banner starter samples Saturn and exports one static frame', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureCopy(page);
+  const starters = frameButton(page, 'Starter examples');
+  await starters.press('Enter');
+  await page.getByRole('menuitemradio', { name: /README banner/ }).press('Enter');
+  await expect(counter(page)).toHaveText('Frame 1 of 1');
+  await expect(glyph(page)).toHaveAccessibleName('Saturn with rings and stars');
+  await expect(glyph(page)).toHaveAttribute('role', 'img');
+  await expect(frameButton(page, 'Play sequence')).toBeDisabled();
+  await expect(page.getByText('saturn.png · 426 × 234')).toBeVisible();
+  const original = await art(page).textContent();
+  expect(original).toMatch(/[░▒▓]/);
+  expect(original).toContain('█');
+  const png = await downloadPng(page, 1);
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  const copy = frameButton(page, 'Copy code · 1 frame');
+  await copy.press('Enter');
+  const code = await page.evaluate(() => window.copied);
+  expect(JSON.parse(code.match(/const frames = (\[[\s\S]+?\n\]);/)[1])).toEqual([
+    { ascii: original, label: 'Saturn with rings and stars', color: '#a9c8ff' },
+  ]);
+  const response = await page.request.get('/starters/saturn.png');
+  await rasterInput(page).setInputFiles({ name: 'same-saturn.png', mimeType: 'image/png', buffer: await response.body() });
+  await expect(page.getByText('same-saturn.png · 426 × 234')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  expect(await art(page).textContent()).toBe(original);
+  expect((await downloadPng(page, 1)).equals(png)).toBe(true);
+  await rasterInput(page).setInputFiles({ name: 'different.png', mimeType: 'image/png', buffer: await rasterFixture(page, 'image/png') });
+  await expect(page.getByText('different.png · 60 × 40')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  expect(await art(page).textContent()).not.toBe(original);
+  await expect(frameButton(page, 'Reset frame defaults')).toBeVisible();
+  await frameButton(page, 'Reset frame defaults').press('Enter');
+  await expect(page.getByText('saturn.png · 426 × 234', { exact: true })).toBeVisible();
+  await expect(copy).toBeEnabled();
+  expect((await downloadPng(page, 1)).equals(png)).toBe(true);
+  await copy.press('Enter');
+  expect(await page.evaluate(() => window.copied)).toBe(code);
+  await frameButton(page, 'Undo').press('Enter');
+  await expect(page.getByText('different.png · 60 × 40')).toBeVisible();
+  await frameButton(page, 'Redo').press('Enter');
+  await expect(page.getByText('saturn.png · 426 × 234', { exact: true })).toBeVisible();
+  await frameButton(page, 'Advanced').press('Enter');
+  await numeric(page, 'Fixed height', 3);
+  await numeric(page, 'Grid width', 8);
+  await expect(copy).toBeEnabled();
+  const compact = (await art(page).textContent()).split('\n');
+  expect(compact).toHaveLength(3);
+  expect(compact.every(row => row.length === 8)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('Animation offers three dissolves and carries the selected transition into exports', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await captureCopy(page);

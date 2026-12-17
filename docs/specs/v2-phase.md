@@ -34,7 +34,7 @@ Preset links and generated README snippets were retired during export review.
 ## Remaining work in priority order
 
 1. [x] **[Cell-by-cell dissolve and transition discovery](cell-by-cell-dissolve.md)** — Compared three dissolves against Shimmer and None. Seeded scatter, Ordered dither, and Clustered dissolve are implemented and verified locally. Public availability depends on a compatible package release.
-2. [ ] **Raster image input and single-image playground example** — Sample local PNG/JPEG images into the glyph grid, then show how one source image becomes a static glyph banner for a README or documentation. Choose the source asset and export flow during design. Use the existing selected-frame PNG export for the result.
+2. [x] **[Raster image input and single-image playground example](raster-image-input.md)** — Implemented locally. Sample local PNG and JPEG images into the glyph grid, then use the Saturn README banner starter to try a single-frame design and the selected-frame PNG export.
 3. [ ] **Landing-page use-case gallery** — Show four examples drawn from real uses. Opening each example in the playground still needs a design decision.
 
    - **Portfolio hero** — A personalized name or mark in the creator’s colors.
@@ -48,4 +48,4 @@ Preset links and generated README snippets were retired during export review.
 
 ## Working through the plan
 
-Raster input and the single-image example are next. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.
+The use-case gallery is next. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.

@@ -52,7 +52,7 @@
 
   /* Section cadence */
   --section-stage: clamp(680px, 100svh, 960px);
-  --section-gap: clamp(112px, 16svh, 192px);
+  --section-gap: clamp(72px, 10svh, 128px);
 
   /* Radii */
   --radius-xs: 4px;

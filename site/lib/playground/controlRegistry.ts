@@ -1,6 +1,6 @@
 import { changeMode, frameModes, playgroundShapes } from "../playground";
 import {
-  defaults, type ControlOption, type EditorState, type FrameDraft, type Settings,
+  defaults, usesRaster, type ControlOption, type EditorState, type FrameDraft, type Settings,
   type SliderRange, type SvgNode, type TextNode, type UpdateStrategy,
 } from "./types";
 
@@ -65,7 +65,7 @@ const frameAdvanced = { ...frameCore, tier: "advanced" } as const;
 const animation = { section: "animation", tier: "core", updateStrategy: "controller" } as const;
 const appearance = { section: "appearance", tier: "core", updateStrategy: "cssVar" } as const;
 const hasText = (_: EditorState, frame?: FrameDraft) => !!frame?.nodes.some(node => node.type === "text");
-const hasImage = (_: EditorState, frame?: FrameDraft) => !!frame?.nodes.some(node => node.type === "svg");
+const hasImage = (_: EditorState, frame?: FrameDraft) => !usesRaster(frame) && !!frame?.nodes.some(node => node.type === "svg");
 const selectedImage = (frame: FrameDraft) => frame.nodes.find(node => node.type === "svg");
 const preset = perFrame(frame => selectedImage(frame)?.preset ?? "custom", (frame, value) => {
   const first = selectedImage(frame);
@@ -83,6 +83,14 @@ const preset = perFrame(frame => selectedImage(frame)?.preset ?? "custom", (fram
 export const controlRegistry: readonly Control[] = [
   { ...frameCore, id: "mode", label: "Mode", controlType: "segmented",
     ...choices(perFrame(frame => frame.mode, changeMode, "composed"), frameModes) },
+  { ...frameCore, id: "image-source", label: "Image source", controlType: "segmented",
+    visibleWhen: (_, frame) => frame?.mode === "svg",
+    ...choices(perFrame(frame => frame.imageSource ?? "svg", (frame, imageSource) => ({ ...frame, imageSource }), "svg"),
+      [{ value: "svg", label: "SVG" }, { value: "raster", label: "PNG or JPEG" }]) },
+  { ...frameCore, id: "raster-tone", label: "Image tone", controlType: "segmented",
+    visibleWhen: (_, frame) => usesRaster(frame),
+    ...choices(perFrame(frame => frame.rasterTone ?? "dark", (frame, rasterTone) => ({ ...frame, rasterTone }), "dark"),
+      [{ value: "dark", label: "Dark details" }, { value: "light", label: "Light details" }]) },
   { ...frameCore, id: "preset", label: "SVG preset", controlType: "select", visibleWhen: hasImage, ...preset,
     options: [...playgroundShapes.map(shape => ({ value: shape.id, label: shape.title })), { value: "custom", label: "Custom path" }] },
   { ...frameCore, id: "path", label: "SVG path", hint: "Filled path in a 24 × 24 view box.", controlType: "path",

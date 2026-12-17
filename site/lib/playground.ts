@@ -1,6 +1,7 @@
 import { prepareFrames, type GlyphFrame } from "nanodes";
 import { shapes } from "./content";
-import type { ContentNode, Diagnostic, FrameDraft, FrameMode, Settings, StarterId } from "./playground/types";
+import { usesRaster, type ContentNode, type Diagnostic, type FrameDraft, type FrameMode, type Settings, type StarterId } from "./playground/types";
+import { sampleRaster } from "./playground/raster";
 
 const pipelineShapes = [
   {
@@ -51,7 +52,13 @@ export function createFrame(id: string, mode: FrameMode, preset?: Shape, words?:
   return changeMode({ id, mode, nodes, parked: [], color: preset?.color ?? "#a9c8ff", label: "", nodeGap: 2 }, mode);
 }
 
-interface StarterExample { id: StarterId; typeLabel: string; title: string; frames: readonly FrameDraft[] }
+interface StarterExample {
+  id: StarterId;
+  typeLabel: string;
+  title: string;
+  frames: readonly FrameDraft[];
+  rasterAsset?: string;
+}
 
 export const defaultExample: StarterExample = {
   id: "composed", typeLabel: "Image + text", title: "Project switcher",
@@ -65,6 +72,12 @@ export const starterExamples: readonly StarterExample[] = [
   { id: "image", typeLabel: "Image", title: "From code to cloud",
     frames: pipelineShapes.map(shape => createFrame("pipeline-" + shape.id, "svg", shape)) },
   defaultExample,
+  { id: "saturn", typeLabel: "PNG", title: "README banner", rasterAsset: "/starters/saturn.png",
+    frames: [{
+      ...createFrame("saturn", "svg"),
+      imageSource: "raster",
+      label: "Saturn with rings and stars",
+    }] },
 ];
 
 export function frameName(frame: FrameDraft): string {
@@ -74,6 +87,7 @@ export function frameName(frame: FrameDraft): string {
 }
 
 function imageName(frame: FrameDraft) {
+  if (usesRaster(frame)) return frame.label.trim() || "Raster image";
   const image = frame.nodes.find(node => node.type === "svg");
   return playgroundShapes.find(shape => shape.id === image?.preset)?.title ?? "Custom image";
 }
@@ -85,7 +99,16 @@ interface PreparedArtwork {
 
 type Prepared = PreparedArtwork | { error: Diagnostic };
 
-function preparePlaygroundFrame(draft: FrameDraft, columns: number): Prepared {
+function preparePlaygroundFrame(draft: FrameDraft, columns: number, rows: Settings["rows"]): Prepared {
+  if (usesRaster(draft)) {
+    if (!draft.raster) return { error: { field: "raster", message: "Choose a PNG or JPEG image." } };
+    const lines = sampleRaster(draft.raster, columns, rows, draft.rasterTone === "light");
+    if (!lines.some(line => line.trim())) {
+      return { error: { field: "raster", message: "No visible glyphs. Try the other tone or a larger grid." } };
+    }
+    const frame = { ascii: lines.join("\n"), label: frameName(draft), color: draft.color };
+    return { frame, lines };
+  }
   const textNodes = draft.nodes.filter(node => node.type === "text");
   for (const node of textNodes) {
     if (!node.text.trim() && !draft.label.trim()) {
@@ -138,24 +161,27 @@ export interface Artwork { id: string; frame: GlyphFrame }
 
 export interface PreviewCache {
   columns: number;
+  rows: Settings["rows"];
   items: WeakMap<FrameDraft, Prepared>;
+  rasterItems: WeakMap<FrameDraft, Prepared>;
   accepted: Map<string, PreparedArtwork>;
 }
 
 export function prepareSequence(drafts: readonly FrameDraft[], { columns, rows }: Pick<Settings, "columns" | "rows">, cache: PreviewCache) {
-  if (cache.columns !== columns) {
-    cache.columns = columns;
-    cache.items = new WeakMap();
-  }
+  if (cache.columns !== columns) cache.items = new WeakMap();
+  if (cache.columns !== columns || cache.rows !== rows) cache.rasterItems = new WeakMap();
+  cache.columns = columns;
+  cache.rows = rows;
   const errors = new Map<string, Diagnostic>();
   const visible: { id: string; artwork: PreparedArtwork }[] = [];
   const nextAccepted = new Map<string, PreparedArtwork>();
   let height = rows === "auto" ? 1 : rows;
   for (const draft of drafts) {
-    let prepared = cache.items.get(draft);
+    const items = usesRaster(draft) ? cache.rasterItems : cache.items;
+    let prepared = items.get(draft);
     if (!prepared) {
-      prepared = preparePlaygroundFrame(draft, columns);
-      cache.items.set(draft, prepared);
+      prepared = preparePlaygroundFrame(draft, columns, rows);
+      items.set(draft, prepared);
     }
     let artwork: PreparedArtwork | undefined;
     if ("error" in prepared) {

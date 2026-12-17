@@ -4,7 +4,7 @@ import { Button, Icon, IconButton, SelectField } from "@/components/ui";
 import type { Artwork } from "@/lib/playground";
 import { downloadBanner } from "@/lib/playground/banner";
 import { codeFormats, embedCode } from "@/lib/playground/code";
-import type { EditorState } from "@/lib/playground/types";
+import { usesRaster, type EditorState } from "@/lib/playground/types";
 
 interface ExportProps {
   state: EditorState;
@@ -21,6 +21,7 @@ export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
   const { drafts, settings } = state;
   const isCurrentCopy = art && copied?.format === format && copied.drafts === drafts && copied.settings === settings;
   const count = drafts.length;
+  const prepared = drafts.some(usesRaster);
   const frames = count === 1 ? "1 frame" : `${count} frames`;
 
   useEffect(() => {
@@ -49,6 +50,7 @@ export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
         className="pg-copy-code"
         aria-label={`Copy code · ${frames}`}
         aria-description={`Copy ${format.label} for the entire sequence and its settings.`}
+        aria-describedby={prepared ? "pg-copy-raster-note" : undefined}
         disabled={!art}
         onClick={copyCode}
       >
@@ -62,6 +64,7 @@ export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
           const next = codeFormats.find(option => option.value === value);
           if (next) setFormat(next);
         }} />
+      {prepared && <small id="pg-copy-raster-note" className="pg-copy-raster-note">Copies the sampled glyph rows.</small>}
     </>
   );
 }

@@ -150,6 +150,15 @@
   padding: var(--space-4);
 }
 
+.pg-raster-details {
+  overflow-wrap: anywhere;
+}
+
+.pg-copy-raster-note {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+}
+
 .pg-inspector-footer .ui-label {
   position: absolute;
   width: 1px;

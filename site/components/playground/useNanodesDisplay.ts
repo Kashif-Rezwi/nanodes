@@ -18,7 +18,9 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   const host = useRef<HTMLDivElement>(null);
   const settingsPanel = useRef<HTMLDivElement>(null);
   const mounted = useRef<Mounted | null>(null);
-  const cache = useRef<PreviewCache>({ columns: 0, items: new WeakMap(), accepted: new Map() });
+  const cache = useRef<PreviewCache>({
+    columns: 0, rows: "auto", items: new WeakMap(), rasterItems: new WeakMap(), accepted: new Map(),
+  });
   const [validation, setValidation] = useState<Validation | null>(null);
   const [shownId, setShownId] = useState<string | null>(null);
   const [playback, setPlayback] = useState<Playback>("idle");

@@ -1,5 +1,6 @@
-import { Fragment, useEffect, type RefObject } from "react";
+import { Fragment, useEffect, useRef, type RefObject } from "react";
 import {
+  Button,
   CodeField,
   MetaLabel,
   SegmentedControl,
@@ -8,9 +9,9 @@ import {
   ToggleRow,
 } from "@/components/ui";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { createFrame, frameModes, starterExamples } from "@/lib/playground";
+import { createFrame, frameModes } from "@/lib/playground";
 import { controlRegistry, type Binding, type Control, type Section } from "@/lib/playground/controlRegistry";
-import { defaults, type Diagnostic, type EditorState, type FrameDraft, type UpdateStrategy } from "@/lib/playground/types";
+import { defaults, usesRaster, type Diagnostic, type EditorState, type FrameDraft, type UpdateStrategy } from "@/lib/playground/types";
 import { FrameTypeIcon } from "./FrameTypeIcon";
 import { ColorSwatchPicker } from "./primitives/ColorSwatchPicker";
 import { ScrubberSlider } from "./primitives/ScrubberSlider";
@@ -63,6 +64,31 @@ function RegistryField({ control, state, frame, diagnostic, onChange }: FieldCon
 
 type InspectorPanel = Section | "advanced";
 
+function RasterField({ frame, loading, error, onPick }: {
+  frame: FrameDraft; loading: boolean; error?: string; onPick: (file: File) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const raster = frame.raster;
+  return (
+    <div className="ui-field">
+      <Button id="pg-raster" aria-describedby={error ? "pg-raster-details pg-raster-error" : "pg-raster-details"}
+        onClick={() => input.current?.click()}>
+        {raster ? "Replace image" : "Choose image"}
+      </Button>
+      <input ref={input} type="file" hidden aria-label="PNG or JPEG file" accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+        onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) onPick(file);
+        }} />
+      <small id="pg-raster-details" className="pg-raster-details" role="status">
+        {loading ? "Reading image…" : raster ? `${raster.name} · ${raster.width} × ${raster.height}` : "PNG or JPEG · up to 10 MiB"}
+      </small>
+      {error && <small id="pg-raster-error" className="ui-error" role="status">{error}</small>}
+    </div>
+  );
+}
+
 const sections: { id: InspectorPanel; title: string }[] = [
   { id: "frame", title: "Frame" },
   { id: "animation", title: "Animation" },
@@ -70,9 +96,13 @@ const sections: { id: InspectorPanel; title: string }[] = [
   { id: "advanced", title: "Advanced" },
 ];
 
-export function Inspector({ expanded, onToggle, settingsPanel, ...context }: FieldContext & {
+export function Inspector({ expanded, onToggle, settingsPanel, originalFrame, rasterLoading, rasterError, onRasterPick, ...context }: FieldContext & {
   expanded: Record<InspectorPanel, boolean>; onToggle: (section: InspectorPanel) => void;
   settingsPanel: RefObject<HTMLDivElement | null>;
+  originalFrame?: FrameDraft;
+  rasterLoading: boolean;
+  rasterError?: string;
+  onRasterPick: (file: File) => void;
 }) {
   useEffect(() => {
     const viewport = settingsPanel.current;
@@ -96,15 +126,18 @@ export function Inspector({ expanded, onToggle, settingsPanel, ...context }: Fie
   }, [settingsPanel]);
 
   const { state, frame, diagnostic } = context;
-  const starter = starterExamples.find(example => example.id === state.activeId);
-  const original = starter?.frames.find(item => item.id === frame?.id) ?? (frame && createFrame(frame.id, frame.mode));
+  const original = originalFrame ?? (frame && createFrame(frame.id, frame.mode));
+  const rasterModified = Boolean(frame && original?.raster && (
+    frame.raster !== original.raster || frame.imageSource !== original.imageSource
+    || (frame.rasterTone ?? "dark") !== (original.rasterTone ?? "dark")
+  ));
   const baseline = { ...state, settings: defaults };
   const visibleControls = controlRegistry.filter(control => (control.section !== "frame" || frame) &&
     (!control.visibleWhen || control.visibleWhen(state, frame)));
   const frameNumber = state.drafts.findIndex(item => item.id === frame?.id) + 1;
   const totalFrames = state.drafts.length;
 
-  function resetSection(controls: readonly Control[]) {
+  function resetSection(controls: readonly Control[], restoreRaster: boolean) {
     let next = state;
     let currentFrame = frame;
     let strategy: UpdateStrategy = "cssVar";
@@ -117,6 +150,16 @@ export function Inspector({ expanded, onToggle, settingsPanel, ...context }: Fie
         else if (control.updateStrategy === "controller" && strategy !== "remount") strategy = "controller";
       }
     }
+    if (restoreRaster && currentFrame && original) {
+      const restored = {
+        ...currentFrame,
+        imageSource: original.imageSource,
+        raster: original.raster,
+        rasterTone: original.rasterTone,
+      };
+      next = { ...next, drafts: next.drafts.map(item => item === currentFrame ? restored : item) };
+      strategy = "remount";
+    }
     if (next !== state) context.onChange(next, strategy);
   }
 
@@ -126,7 +169,8 @@ export function Inspector({ expanded, onToggle, settingsPanel, ...context }: Fie
         const controls = visibleControls.filter(control => id === "advanced"
           ? control.tier === "advanced"
           : control.tier === "core" && control.section === id);
-        const modified = controls.some(c => c.read(state, frame) !== c.read(baseline, original));
+        const restoreRaster = id === "frame" && rasterModified;
+        const modified = restoreRaster || controls.some(c => c.read(state, frame) !== c.read(baseline, original));
         const firstFrameAdvancedIndex = id === "advanced"
           ? controls.findIndex(control => control.section === "frame")
           : -1;
@@ -150,7 +194,7 @@ export function Inspector({ expanded, onToggle, settingsPanel, ...context }: Fie
             detail={detail}
             spokenDetail={spokenDetail}
             modified={modified}
-            onReset={() => resetSection(controls)}
+            onReset={() => resetSection(controls, restoreRaster)}
           >
             {controls.map((control, index) => (
               <Fragment key={control.section === "frame" ? frame?.id + "-" + control.id : control.id}>
@@ -160,10 +204,15 @@ export function Inspector({ expanded, onToggle, settingsPanel, ...context }: Fie
                   </MetaLabel>
                 )}
                 <RegistryField control={control} {...context} />
+                {control.id === "image-source" && frame && usesRaster(frame) && (
+                  <RasterField frame={frame} loading={rasterLoading}
+                    error={rasterError || (!rasterLoading && diagnostic?.field === "raster" ? diagnostic.message : undefined)}
+                    onPick={onRasterPick} />
+                )}
               </Fragment>
             ))}
             {id === "frame" && !frame && <small className="playground-empty">Add a frame to edit its content.</small>}
-            {id === "frame" && diagnostic && !controls.some(c => c.id === diagnostic.field) &&
+            {id === "frame" && diagnostic && diagnostic.field !== "raster" && !controls.some(c => c.id === diagnostic.field) &&
               <small className="ui-error" role="status">{diagnostic.message}</small>}
           </Disclosure>
         );

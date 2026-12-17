@@ -1,4 +1,5 @@
 import { prepareFrames } from "nanodes";
+import { BrandLive } from "./brand-live";
 
 const wordmark = prepareFrames(
   [{ label: "Nanodes", nodes: [{ type: "text", text: "NANODES" }] }],
@@ -6,13 +7,7 @@ const wordmark = prepareFrames(
 )[0].ascii;
 
 export function Brand() {
-  return (
-    <a className="brand" href="#top" aria-label="Nanodes home">
-      <div className="brand-wordmark nanodes-text" aria-hidden="true">
-        <pre className="nanodes-text-art">{wordmark}</pre>
-      </div>
-    </a>
-  );
+  return <BrandLive wordmark={wordmark} />;
 }
 
 // The same glyph rows as the live wordmark, rendered as vectors for social cards.

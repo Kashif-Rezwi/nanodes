@@ -78,6 +78,7 @@ export function GlyphDisplay() {
         autoplay: false,
         advanceOnClick: false,
         pauseOnHover: false,
+        branding: false,
       });
       const glyph = element.querySelector<HTMLElement>(".nanodes-glyph");
       if (!glyph) {
@@ -212,6 +213,7 @@ export function GlyphDisplay() {
               data-playing={isPlaying || undefined}
               disabled={reduced}
               label={isPlaying ? "Pause specimen" : "Play specimen"}
+              aria-describedby={reduced ? "hero-motion-note" : undefined}
               title={
                 reduced
                   ? "Play specimen (reduced motion is on)"
@@ -234,6 +236,11 @@ export function GlyphDisplay() {
             <DockDivider />
             <DockReadout>{readout}</DockReadout>
           </Dock>
+        )}
+        {ready && !error && reduced && (
+          <p id="hero-motion-note" className="hero-motion-note">
+            Reduced motion is on — use Previous or Next to step.
+          </p>
         )}
       </div>
     </div>

@@ -113,7 +113,7 @@ export default function Home() {
             <div className="setup-block">
               <InstallBlock />
               <p className="example-note">
-                Zero runtime dependencies. TypeScript included.{" "}
+                Works with React, Vue, Svelte, and Astro.{" "}
                 <a className="text-link" href={repository + "/blob/main/docs/integrations.md"}>
                   Framework recipes <Icon name="arrow-right" />
                 </a>

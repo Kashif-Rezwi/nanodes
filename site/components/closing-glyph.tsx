@@ -33,7 +33,7 @@ export function ClosingGlyph() {
     <div className="closing-glyph-wrap">
       <div className="glyph-renderer closing-glyph-host" ref={hostRef} />
       <span className="closing-glyph-hint" aria-hidden="true">
-        Click or press Enter to morph
+        Click, tap, or press Enter to morph
       </span>
     </div>
   );

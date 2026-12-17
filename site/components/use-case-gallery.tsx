@@ -60,7 +60,7 @@ function PortfolioPreview({ settings }: { settings: GalleryExample["settings"] }
           >
             kashif-rezwi.github.io
           </a>
-          <span className={styles.siteNav}>
+          <span className={styles.siteNav} aria-hidden="true">
             <span>About</span>
             <span className={styles.midHide}>Skills</span>
             <span className={styles.compactHide}>Projects</span>
@@ -104,7 +104,7 @@ function ReadmePreview() {
           <BookIcon />
           <span>README.md</span>
         </span>
-        <span className={`${styles.readmeTabMuted} ${styles.compactHide}`}>MIT license</span>
+        <span className={`${styles.readmeTabMuted} ${styles.compactHide}`} aria-hidden="true">MIT license</span>
       </div>
       <div className={styles.readmeBody}>
         <p className={styles.readmeTitle}>Saturn Atlas</p>

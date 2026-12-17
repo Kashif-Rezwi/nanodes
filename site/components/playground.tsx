@@ -325,8 +325,11 @@ export function Playground() {
       if (control && event.currentTarget.contains(control)) control.focus({ preventScroll: true });
     }}>
       <div className="playground-heading">
-        <MetaLabel uppercase className="section-kicker">PLAYGROUND</MetaLabel>
-        <h2 id="playground-title" tabIndex={-1}>Compose and preview live.</h2>
+        <div>
+          <MetaLabel uppercase className="section-kicker">PLAYGROUND</MetaLabel>
+          <h2 id="playground-title" tabIndex={-1}>Compose and preview live.</h2>
+        </div>
+        <p className="playground-hint">Start from a preset, or paste any SVG path or image.</p>
       </div>
       <Panel className="playground-layout">
         <div className="playground-timeline">
@@ -483,8 +486,10 @@ export function Playground() {
   return (
     <>
       <UseCaseGallery onOpen={example => requestStarter(example.id, example)} />
-      <section className="section container" id="playground" aria-labelledby="playground-title">
-        {editor}
+      <section className="section band-deep" id="playground" aria-labelledby="playground-title">
+        <div className="container stage-reveal">
+          {editor}
+        </div>
       </section>
     </>
   );

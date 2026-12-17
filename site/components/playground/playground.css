@@ -554,13 +554,13 @@
 
 @media (width > 860px) {
   #playground {
-    --playground-inset: clamp(16px, 18svh - 4.75rem, 3.5rem);
-    min-block-size: 0;
+    --playground-inset: clamp(24px, 4svh, 48px);
+    min-block-size: var(--section-stage);
     padding-block: var(--playground-inset);
   }
 
   .playground {
-    height: clamp(27rem, calc(100svh - 2 * var(--playground-inset)), 44rem);
+    height: clamp(31rem, calc(100svh - 6.5rem), 50rem);
     grid-template-rows: auto minmax(0, 1fr);
   }
 

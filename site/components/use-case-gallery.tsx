@@ -5,33 +5,44 @@ import styles from "./use-case-gallery.module.css";
 
 export function UseCaseGallery({ onOpen }: { onOpen: (example: GalleryExample) => void }) {
   return (
-    <section className={`section container ${styles.gallery}`} aria-labelledby="use-cases-title">
-      <div className="section-heading">
-        <div>
-          <MetaLabel uppercase className="section-kicker">USE CASES</MetaLabel>
-          <h2 id="use-cases-title">See what glyphs can do.</h2>
-        </div>
-      </div>
-      <div className={styles.examples}>
-        {galleryExamples.map(example => (
-          <section key={example.id} className={styles.example} aria-labelledby={`gallery-title-${example.id}`}>
-            <div className={styles.body}>
-              <h3 id={`gallery-title-${example.id}`}>{example.title}</h3>
-              <p>{example.description}</p>
-              <p className={styles.note}>{example.note}</p>
-              <Button
-                id={`gallery-open-${example.id}`}
-                size="md"
-                aria-label={`Open in playground — ${example.title}`}
-                onClick={() => onOpen(example)}
+    <section id="examples" className={styles.gallery} aria-labelledby="use-cases-title">
+      {galleryExamples.map((example, index) => {
+        const isFirst = index === 0;
+        const isReverse = example.id === "saturn";
+        return (
+          <div key={example.id} className={`${styles.stageBand} ${isFirst ? "band-deep" : ""}`}>
+            <div className={`container ${styles.stageInner} stage-reveal`}>
+              {isFirst && (
+                <div className={`section-heading ${styles.galleryHeading}`}>
+                  <div>
+                    <MetaLabel uppercase className="section-kicker">USE CASES</MetaLabel>
+                    <h2 id="use-cases-title">See what glyphs can do.</h2>
+                  </div>
+                </div>
+              )}
+              <section
+                className={`${styles.example} ${isReverse ? styles.exampleReverse : ""}`}
+                aria-labelledby={`gallery-title-${example.id}`}
               >
-                Open in playground <Icon name="arrow-right" />
-              </Button>
+                <div className={styles.body}>
+                  <h3 id={`gallery-title-${example.id}`}>{example.title}</h3>
+                  <p>{example.description}</p>
+                  <p className={styles.note}>{example.note}</p>
+                  <Button
+                    id={`gallery-open-${example.id}`}
+                    size="md"
+                    aria-label={`Open in playground — ${example.title}`}
+                    onClick={() => onOpen(example)}
+                  >
+                    Open in playground <Icon name="arrow-right" />
+                  </Button>
+                </div>
+                {example.id === "stack" ? <PortfolioPreview settings={example.settings} /> : <ReadmePreview />}
+              </section>
             </div>
-            {example.id === "stack" ? <PortfolioPreview settings={example.settings} /> : <ReadmePreview />}
-          </section>
-        ))}
-      </div>
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -41,7 +52,14 @@ function PortfolioPreview({ settings }: { settings: GalleryExample["settings"] }
     <div className={`${styles.specimen} ${styles.portfolio}`} role="group" aria-label="Portfolio homepage example">
       <div className={`glyph-dot-surface ${styles.portfolioCanvas}`}>
         <div className={styles.portfolioHeader}>
-          <span className={styles.siteHandle}>kashif-rezwi.github.io</span>
+          <a
+            className={styles.siteHandle}
+            href="https://kashif-rezwi.github.io/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            kashif-rezwi.github.io
+          </a>
           <span className={styles.siteNav}>
             <span>About</span>
             <span className={styles.midHide}>Skills</span>

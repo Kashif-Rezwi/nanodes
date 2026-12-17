@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { mountDisplay, prepareFrames, type DisplayController, type DisplayOptions } from "nanodes";
 import { CodeBlock } from "./code-block";
 import { Icon, MetaLabel } from "./ui";
@@ -41,7 +41,7 @@ const steps: readonly {
     id: 2,
     number: "03",
     title: "Make it move",
-    body: "Cycle automatically or advance on click. Reduced motion is respected automatically.",
+    body: "Pick a transition — autoplay, click-to-advance, and reduced motion are built in.",
     lines: [12, 12],
   },
 ];
@@ -60,7 +60,8 @@ export function HowItWorks() {
   const [mode, setMode] = useState<DemoTransition>("shimmer");
   const [pinnedStep, setPinnedStep] = useState<number | null>(null);
   const [hoveredStep, setHoveredStep] = useState<number | null>(null);
-  const activeStep = hoveredStep ?? pinnedStep;
+  const [focusedStep, setFocusedStep] = useState<number | null>(null);
+  const activeStep = hoveredStep ?? focusedStep ?? pinnedStep;
 
   useEffect(() => {
     const element = hostRef.current;
@@ -91,6 +92,7 @@ export function HowItWorks() {
 
   const snippet = example.replace("transition: 'shimmer'", `transition: '${mode}'`);
   const highlightLines = activeStep === null ? null : steps[activeStep].lines;
+  const modeIndex = Math.max(0, transitions.findIndex(item => item.id === mode));
 
   return (
     <section
@@ -124,6 +126,8 @@ export function HowItWorks() {
                     onClick={() => setPinnedStep(prev => (prev === step.id ? null : step.id))}
                     onMouseEnter={() => setHoveredStep(step.id)}
                     onMouseLeave={() => setHoveredStep(prev => (prev === step.id ? null : prev))}
+                    onFocus={() => setFocusedStep(step.id)}
+                    onBlur={() => setFocusedStep(prev => (prev === step.id ? null : prev))}
                   >
                     <MetaLabel tone="brand" className="step-number" aria-hidden="true">
                       {step.number}
@@ -147,12 +151,16 @@ export function HowItWorks() {
               topSlot={
                 <div className={`glyph-dot-surface ${styles.liveStrip}`}>
                   <div className={`glyph-renderer ${styles.liveGlyphHost}`} ref={hostRef} />
-                  <div className={styles.modePills} role="group" aria-label="Transition mode">
+                  <div
+                    className={`ui-segments ${styles.modePills}`}
+                    role="group"
+                    aria-label="Transition mode"
+                    style={{ "--segments": transitions.length, "--selected": modeIndex } as CSSProperties}
+                  >
                     {transitions.map(item => (
                       <button
                         key={item.id}
                         type="button"
-                        className={styles.modePill}
                         aria-pressed={mode === item.id}
                         onClick={() => selectTransition(item.id)}
                       >
@@ -164,8 +172,8 @@ export function HowItWorks() {
               }
             />
             <p className="example-note">
-              Add <code>{'<div id="display"></div>'}</code> to your page and
-              include <code>nanodes/styles.css</code>.
+              Add <code>{'<div id="display"></div>'}</code> where you want the
+              glyph to render.
             </p>
           </div>
         </div>

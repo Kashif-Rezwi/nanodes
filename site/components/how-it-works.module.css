@@ -4,20 +4,38 @@
     grid-template-columns: 28px minmax(0, 1fr);
     gap: 20px;
     width: calc(100% + 2 * var(--space-4));
-    padding: var(--space-4) var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) - 2px);
     margin-inline: calc(-1 * var(--space-4));
     border: 0;
-    border-radius: var(--radius-md);
+    border-inline-start: 2px solid color-mix(in srgb, var(--color-border-subtle) 50%, transparent);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
     background: transparent;
     color: inherit;
     text-align: start;
     cursor: pointer;
-    transition: background-color var(--motion-fast);
+    transition: background-color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast);
   }
 
-  .stepButton:hover,
   .stepButton[data-active] {
-    background: color-mix(in srgb, var(--color-surface-1) 75%, transparent);
+    background: color-mix(in srgb, var(--color-surface-1) 90%, transparent);
+    border-inline-start-color: var(--color-border-strong);
+  }
+
+  .stepButton[aria-pressed="true"] {
+    background: var(--color-surface-1);
+    border-inline-start-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-border-subtle) 55%, transparent);
+  }
+
+  .stepButton:active {
+    background: var(--color-surface-2);
+  }
+
+  @media (hover: hover) {
+    .stepButton:hover {
+      background: color-mix(in srgb, var(--color-surface-1) 90%, transparent);
+      border-inline-start-color: var(--color-border-strong);
+    }
   }
 
   .liveStrip {
@@ -36,9 +54,10 @@
     --nanodes-font-size: 14px;
     --nanodes-glow-radius: 10px;
     --pg-focus-inset: -4px;
-    flex: 1 1 200px;
+    flex: 1 1 178px;
     min-width: 170px;
     max-width: 240px;
+    min-block-size: 37px;
   }
 
   .liveGlyphHost :global(.nanodes-display) {
@@ -51,41 +70,19 @@
 
   .liveGlyphHost :global(.nanodes-glyph) {
     position: relative;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
     border-radius: var(--radius-xs);
     cursor: pointer;
   }
 
   .modePills {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    padding: 3px;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-sm);
     background: var(--color-surface-1);
   }
 
-  .modePill {
-    min-block-size: 28px;
-    padding: 2px 10px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--color-text-muted);
-    font: 500 var(--text-2xs) / 1.2 var(--font-mono);
-    cursor: pointer;
-    transition: color var(--motion-fast), background-color var(--motion-fast);
-  }
-
-  .modePill:hover {
-    color: var(--color-text-primary);
-  }
-
-  .modePill[aria-pressed="true"] {
-    background: var(--color-surface-selected);
-    color: var(--color-accent);
+  .modePills > button {
+    padding-inline: 10px;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
   }
 
   @media (max-width: 800px) {
@@ -93,18 +90,22 @@
       display: block;
       width: 100%;
       margin-inline: 0;
-      padding: var(--space-3);
+      padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) - 2px);
     }
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 720px) {
     .stepButton {
       display: grid;
       grid-template-columns: 24px minmax(0, 1fr);
       gap: var(--space-4);
-      padding: var(--space-3);
+      width: calc(100% + 2 * var(--space-3));
+      margin-inline: calc(-1 * var(--space-3));
+      padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) - 2px);
     }
+  }
 
+  @media (max-width: 600px) {
     .liveStrip {
       padding: var(--space-3) var(--space-4);
     }
@@ -112,15 +113,11 @@
 
   @media (max-width: 420px) {
     .modePills {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
       width: 100%;
-      gap: 2px;
     }
 
-    .modePill {
-      padding: 2px 4px;
-      text-align: center;
+    .modePills > button {
+      padding-inline: var(--space-1);
     }
   }
 }

@@ -34,6 +34,15 @@ function sameSettings(left: Settings, right: Settings) {
   return (Object.keys(defaults) as (keyof Settings)[]).every(key => left[key] === right[key]);
 }
 
+function isTransitionOnlyEdit(previous: EditorState, next: EditorState) {
+  return previous.drafts === next.drafts
+    && previous.selectedId === next.selectedId
+    && previous.settings.transition !== next.settings.transition
+    && (Object.keys(defaults) as (keyof Settings)[]).every(
+      key => key === "transition" || previous.settings[key] === next.settings[key],
+    );
+}
+
 export function Playground() {
   const [history, dispatch] = useReducer(editorHistoryReducer, {
     past: [], future: [], mountRevision: 0,
@@ -115,9 +124,9 @@ export function Playground() {
     }
   }, [state, selectedId]);
 
-  function commitEdit(value: EditorState, strategy: UpdateStrategy, coalesceKey?: string, notice = "") {
+  function commitEdit(value: EditorState, strategy: UpdateStrategy, coalesceKey?: string, notice = "", preservePlayback = false) {
     cancelRasterImport();
-    preview.stop();
+    if (!preservePlayback) preview.stop();
     setFeedback(notice);
     dispatch({ type: "change", value, strategy, coalesceKey, timestamp: Date.now() });
   }
@@ -450,7 +459,7 @@ export function Playground() {
             rasterLoading={rasterLoading} rasterError={rasterError} onRasterPick={pickRaster}
             onToggle={section => setExpanded(current => ({ ...current, [section]: !current[section] }))}
             onChange={(value, strategy, coalesceKey) => {
-              commitEdit(value, strategy, coalesceKey);
+              commitEdit(value, strategy, coalesceKey, "", isTransitionOnlyEdit(state, value));
               if (value.settings.autoplay && !state.settings.autoplay) preview.autoplay(false);
             }} />
           <div className="pg-inspector-footer">

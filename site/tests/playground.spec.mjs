@@ -409,6 +409,40 @@ test('autoplay holds the selected frame while an inspector field has focus', asy
   await expect(counter(page)).toContainText('Frame 2 of 3');
 });
 
+test('changing transition keeps playback running and Play resumes from the current frame', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.goto('/#playground');
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(glyph(page)).toBeInViewport();
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+
+  await frameButton(page, 'Animation').click();
+  const transition = page.getByRole('combobox', { name: 'Transition', exact: true });
+  await transition.click();
+  await page.getByRole('option', { name: 'Clustered dissolve', exact: true }).click();
+  await expect(transition).toHaveValue('Clustered dissolve');
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+
+  // Playback continues with the newly selected transition while focus remains on Transition.
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await expect(stage(page).locator('.nanodes-handoff')).toBeVisible();
+  await page.clock.runFor(400);
+
+  // Stopping on Frame 2 and clicking Play continues from Frame 2 -> Frame 3 without snapping to Frame 1.
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  await expect(frameButton(page, 'Play sequence')).toBeVisible();
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await frameButton(page, 'Play sequence').click();
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await expect(stage(page).locator('.nanodes-handoff')).toBeVisible();
+});
+
 test('one-shot playback finishes on a settled final frame while the glyph is hovered', async ({ page }) => {
   const now = Date.now();
   await page.clock.install({ time: now });

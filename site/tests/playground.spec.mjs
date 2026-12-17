@@ -43,15 +43,15 @@ for (const width of [1280, 320]) {
           : mockup.getByRole('img', { name: /Saturn’s rings and surrounding stars/ });
         await expect(mockup.getByText(preset.context, { exact: true })).toBeVisible();
         const heading = section.getByRole('heading', { name: preset.title });
-        const [copyBox, previewBox, galleryBox, heroBox] = await Promise.all([
+        const [copyBox, previewBox, galleryHeadingBox, heroBox] = await Promise.all([
           heading.boundingBox(),
           mockup.boundingBox(),
-          gallery.boundingBox(),
+          gallery.getByRole('heading', { name: 'See what glyphs can do.' }).boundingBox(),
           page.getByRole('region', { name: 'Small glyphs. Big personality.' }).boundingBox(),
         ]);
         expect(copyBox).not.toBeNull();
         expect(previewBox).not.toBeNull();
-        expect(Math.abs(galleryBox.x - heroBox.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(galleryHeadingBox.x - heroBox.x)).toBeLessThanOrEqual(1);
         if (width === 320) {
           expect(copyBox.width).toBeCloseTo(previewBox.width, 0);
           expect(copyBox.x).toBe(previewBox.x);
@@ -240,9 +240,11 @@ test('landing navigation, skip link and hero dock support keyboard and reduced m
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await page.setViewportSize({ width: 601, height: 800 });
+  await expect(nav.getByRole('link', { name: 'Examples' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'How it works' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'npm' })).toBeVisible();
   await page.setViewportSize({ width: 600, height: 800 });
+  await expect(nav.getByRole('link', { name: 'Examples' })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'How it works' })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'npm' })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'Playground' })).toBeVisible();
@@ -264,6 +266,88 @@ test('landing navigation, skip link and hero dock support keyboard and reduced m
   await expect(second).toBeVisible();
   await dock.getByRole('button', { name: 'Previous specimen' }).click();
   await expect(first).toBeVisible();
+});
+
+test('landing rhythm, interactive How it works lab, install tabs, and closing glyph work cleanly', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await captureCopy(page);
+
+  // Full-viewport stages with open vertical breathing gaps and no horizontal overflow.
+  const rhythm = await page.evaluate(() => {
+    const pick = sel => document.querySelector(sel)?.getBoundingClientRect();
+    const intro = pick('.intro-screen');
+    const bands = [...document.querySelectorAll('#examples > div')].map(el => el.getBoundingClientRect());
+    const pg = pick('#playground');
+    const how = pick('#how-it-works');
+    const closing = pick('.closing-screen');
+    return {
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      heights: [bands[0].height, bands[1].height, pg.height, how.height, closing.height].map(Math.round),
+      gaps: [
+        bands[0].top - intro.bottom,
+        bands[1].top - bands[0].bottom,
+        pg.top - bands[1].bottom,
+        how.top - pg.bottom,
+        closing.top - how.bottom,
+      ].map(Math.round),
+    };
+  });
+  expect(rhythm.overflow).toBe(0);
+  for (const h of rhythm.heights) expect(h).toBeGreaterThanOrEqual(898);
+  for (const g of rhythm.gaps) expect(g).toBeGreaterThanOrEqual(60);
+
+  // Both navbar and footer brands use real Nanodes mountDisplay instances (no autoplay).
+  await expect(page.locator('.brand .nanodes-display.nanodes-text')).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'kashif-rezwi.github.io' })).toHaveAttribute(
+    'href',
+    'https://kashif-rezwi.github.io/',
+  );
+
+  // Interactive How it works lab: transition pills morph live glyph and update hello.js + Copy.
+  const how = page.getByRole('region', { name: 'From content to motion.' });
+  const liveGlyph = how.locator('.nanodes-glyph');
+  await expect(liveGlyph).toHaveAccessibleName('Hello. Show next item');
+  const liveArtStyle = await how.locator('.nanodes-text-art').evaluate(el => {
+    const cs = getComputedStyle(el);
+    return { padding: cs.padding, fontSize: cs.fontSize, displayMarginTop: getComputedStyle(el.closest('.nanodes-text')).marginTop };
+  });
+  expect(liveArtStyle).toEqual({ padding: '0px', fontSize: '14px', displayMarginTop: '0px' });
+  const modes = how.getByRole('group', { name: 'Transition mode' });
+  await modes.getByRole('button', { name: 'Dither', exact: true }).click();
+  await expect(modes.getByRole('button', { name: 'Dither', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(liveGlyph).toHaveAccessibleName('World. Show next item');
+  await expect(how.locator('pre[aria-label="JavaScript usage example"]')).toContainText("transition: 'dither'");
+  await how.getByRole('button', { name: 'Copy JavaScript usage example' }).click();
+  expect(await page.evaluate(() => window.copied)).toContain("transition: 'dither'");
+  await how.getByRole('button', { name: /Prepare your frames/ }).click();
+  await expect(how.locator('.code-line-active')).toHaveCount(4);
+  await how.getByRole('button', { name: /Make it move/ }).click();
+  await expect(how.locator('.code-line-active')).toHaveCount(1);
+
+  // Install tabs switch package manager commands cleanly.
+  const closing = page.locator('.closing-screen');
+  const mgrs = closing.getByRole('group', { name: 'Package manager' });
+  await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('npm install nanodes');
+  await mgrs.getByRole('button', { name: 'pnpm', exact: true }).click();
+  await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('pnpm add nanodes');
+  await mgrs.getByRole('button', { name: 'bun', exact: true }).click();
+  await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('bun add nanodes');
+
+  // Closing glyph morphs on click / keyboard.
+  const signoff = closing.locator('.closing-glyph-host .nanodes-glyph');
+  await expect(signoff).toHaveAccessibleName('READY. Show next item');
+  await signoff.press('Enter');
+  await expect(signoff).toHaveAccessibleName('SHIP IT. Show next item');
+  await signoff.click();
+  await expect(signoff).toHaveAccessibleName('NANODES. Show next item');
+
+  // Capped height on tall monitors and released height on mobile.
+  await page.setViewportSize({ width: 1440, height: 1080 });
+  expect(await page.locator('#how-it-works').evaluate(el => Math.round(el.getBoundingClientRect().height))).toBeLessThanOrEqual(965);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
 test('hero and editor autoplay and continue on pointer leave after advancing a glyph', async ({ page }) => {

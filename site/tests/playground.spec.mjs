@@ -184,6 +184,13 @@ for (const width of [1280, 320]) {
     await expect(counter(page)).toHaveText('Frame 2 of 3');
     await frameButton(page, 'Redo').press('Enter');
     await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toHaveAttribute('aria-pressed', 'true');
+    // Switching back to an animated starter restores default playback & transition settings.
+    await frameButton(page, 'Starter examples').click();
+    await page.getByRole('menuitemradio', { name: /Project switcher/ }).click();
+    await expect(frameButton(page, 'Frame 1: STUDIO')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('combobox', { name: 'Transition' })).toHaveValue('Shimmer');
+    await expect(loop).toBeChecked();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
 
@@ -196,7 +203,14 @@ test('gallery portfolio cycles through the tech stack and opens the same frames'
   await expect(preview).toContainText('01 / 05');
   await expect(tech).toHaveAccessibleName('JavaScript. Show next item', { timeout: 6500 });
   await expect(preview).toContainText('02 / 05');
-  await expect(preview.getByRole('button')).toHaveCount(1);
+  await expect(preview.getByRole('button')).toHaveCount(2);
+  const pauseTech = preview.getByRole('button', { name: 'Pause tech stack' });
+  await pauseTech.click();
+  await expect(preview.getByRole('button', { name: 'Play tech stack' })).toBeVisible();
+  await page.waitForTimeout(4000);
+  await expect(tech).toHaveAccessibleName('JavaScript. Show next item');
+  await preview.getByRole('button', { name: 'Play tech stack' }).click();
+  await expect(pauseTech).toBeVisible();
   // Hover holds playback; moving away resumes.
   await tech.hover();
   await page.waitForTimeout(4000);
@@ -259,7 +273,9 @@ test('landing navigation, skip link and hero dock support keyboard and reduced m
 
   const hero = page.getByRole('region', { name: 'Small glyphs. Big personality.' });
   const dock = hero.getByRole('group', { name: 'Hero specimen controls' });
+  await expect(hero.locator('.nanodes-branding')).toHaveCount(0);
   await expect(dock.getByRole('button', { name: 'Play specimen' })).toBeDisabled();
+  await expect(hero.locator('#hero-motion-note')).toContainText('Reduced motion is on');
   const first = hero.getByRole('button', { name: 'CREATE. Show next item' });
   const second = hero.getByRole('button', { name: 'EXPLORE. Show next item' });
   await first.press('Space');
@@ -315,25 +331,50 @@ test('landing rhythm, interactive How it works lab, install tabs, and closing gl
   });
   expect(liveArtStyle).toEqual({ padding: '0px', fontSize: '14px', displayMarginTop: '0px' });
   const modes = how.getByRole('group', { name: 'Transition mode' });
+  await expect(modes).toHaveClass(/\bui-segments\b/);
+  await expect(modes).toHaveCSS('--selected', '0');
   await modes.getByRole('button', { name: 'Dither', exact: true }).click();
   await expect(modes.getByRole('button', { name: 'Dither', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(modes).toHaveCSS('--selected', '2');
+  expect(
+    await modes.evaluate(el => getComputedStyle(el, '::before').transitionProperty),
+  ).toContain('transform');
   await expect(liveGlyph).toHaveAccessibleName('World. Show next item');
   await expect(how.locator('pre[aria-label="JavaScript usage example"]')).toContainText("transition: 'dither'");
   await how.getByRole('button', { name: 'Copy JavaScript usage example' }).click();
   expect(await page.evaluate(() => window.copied)).toContain("transition: 'dither'");
-  await how.getByRole('button', { name: /Prepare your frames/ }).click();
+  const step1 = how.getByRole('button', { name: /Prepare your frames/ });
+  await step1.focus();
+  await expect(how.locator('.code-line-active')).toHaveCount(4);
+  await step1.click();
   await expect(how.locator('.code-line-active')).toHaveCount(4);
   await how.getByRole('button', { name: /Make it move/ }).click();
   await expect(how.locator('.code-line-active')).toHaveCount(1);
 
-  // Install tabs switch package manager commands cleanly.
+  // Install tabs switch package manager commands with the same sliding segmented indicator.
   const closing = page.locator('.closing-screen');
   const mgrs = closing.getByRole('group', { name: 'Package manager' });
+  await expect(mgrs).toHaveClass(/\bui-segments\b/);
+  await expect(mgrs).toHaveCSS('--selected', '0');
+  expect(
+    await mgrs.evaluate(el => getComputedStyle(el, '::before').transitionProperty),
+  ).toContain('transform');
   await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('npm install nanodes');
   await mgrs.getByRole('button', { name: 'pnpm', exact: true }).click();
+  await expect(mgrs).toHaveCSS('--selected', '1');
   await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('pnpm add nanodes');
   await mgrs.getByRole('button', { name: 'bun', exact: true }).click();
+  await expect(mgrs).toHaveCSS('--selected', '3');
   await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('bun add nanodes');
+
+  // CopyButton preserves fixed width across idle -> copied so adjacent tabs never shift.
+  const installCopy = closing.getByRole('button', { name: 'Copy Setup commands' });
+  const beforeCopy = await Promise.all([installCopy.boundingBox(), mgrs.boundingBox()]);
+  await installCopy.click();
+  await expect(closing.locator('.copy-button')).toHaveAttribute('data-status', 'copied');
+  const afterCopy = await Promise.all([closing.locator('.copy-button').boundingBox(), mgrs.boundingBox()]);
+  expect(Math.round(afterCopy[0].width)).toBe(Math.round(beforeCopy[0].width));
+  expect(Math.round(afterCopy[1].x)).toBe(Math.round(beforeCopy[1].x));
 
   // Closing glyph morphs on click / keyboard.
   const signoff = closing.locator('.closing-glyph-host .nanodes-glyph');
@@ -921,7 +962,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
         };
       });
       expect(dimensions.right).toBeLessThanOrEqual(dimensions.width);
-      if (width <= 860) expect(dimensions.panel).toBe(dimensions.stage);
+      if (width <= 880) expect(dimensions.panel).toBe(dimensions.stage);
       else expect(dimensions.panel).toBeGreaterThan(dimensions.stage);
       expect(dimensions.dockInset).toBeGreaterThanOrEqual(8);
       expect(dimensions.modeFits).toBe(true);

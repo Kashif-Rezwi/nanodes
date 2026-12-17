@@ -19,6 +19,223 @@ test.beforeEach(async ({ page }) => {
   await expect(glyph(page)).toHaveAccessibleName('Spark: STUDIO. Next frame');
 });
 
+const galleryCases = [
+  { title: 'Portfolio hero', mockup: 'Portfolio homepage example', context: 'Kashif Rezwi',
+    frame: 'TYPESCRIPT', count: 5, autoplay: true, loop: true, transition: 'shimmer' },
+  { title: 'GitHub README banner', mockup: 'GitHub README example', context: 'README.md',
+    frame: 'Saturn with rings and stars', count: 1, autoplay: false, loop: false, transition: 'none' },
+];
+
+for (const width of [1280, 320]) {
+  test.describe(`gallery at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
+
+    for (const preset of galleryCases) {
+      test(`gallery loads ${preset.title} and its settings`, async ({ page }) => {
+        await captureCopy(page);
+        const gallery = page.getByRole('region', { name: 'See what glyphs can do.' });
+        await expect(gallery.getByRole('region')).toHaveCount(2);
+        const section = gallery.getByRole('region', { name: preset.title, exact: true });
+        const card = section.getByRole('button', { name: `Open in playground — ${preset.title}` });
+        const mockup = section.getByRole('group', { name: preset.mockup, exact: true });
+        const preview = preset.count > 1
+          ? mockup.getByRole('group', { name: 'Portfolio tech stack preview' })
+          : mockup.getByRole('img', { name: /Saturn’s rings and surrounding stars/ });
+        await expect(mockup.getByText(preset.context, { exact: true })).toBeVisible();
+        const heading = section.getByRole('heading', { name: preset.title });
+        const [copyBox, previewBox, galleryBox, heroBox] = await Promise.all([
+          heading.boundingBox(),
+          mockup.boundingBox(),
+          gallery.boundingBox(),
+          page.getByRole('region', { name: 'Small glyphs. Big personality.' }).boundingBox(),
+        ]);
+        expect(copyBox).not.toBeNull();
+        expect(previewBox).not.toBeNull();
+        expect(Math.abs(galleryBox.x - heroBox.x)).toBeLessThanOrEqual(1);
+        if (width === 320) {
+          expect(copyBox.width).toBeCloseTo(previewBox.width, 0);
+          expect(copyBox.x).toBe(previewBox.x);
+          expect(copyBox.y).toBeLessThan(previewBox.y);
+        } else {
+          expect(previewBox.width).toBeGreaterThan(copyBox.width);
+          if (preset.count > 1) {
+            expect(copyBox.x).toBeLessThan(previewBox.x);
+          } else {
+            expect(previewBox.x).toBeLessThan(copyBox.x);
+          }
+        }
+        const artBox = await (preset.count > 1 ? preview.locator('.nanodes-glyph') : preview).boundingBox();
+        if (width === 1280) expect(previewBox.width).toBeGreaterThan(600);
+        expect(artBox.width).toBeGreaterThan(previewBox.width * (preset.count > 1 ? 0.45 : 0.85));
+        if (preset.count === 1) expect(artBox.width / artBox.height).toBeCloseTo(1280 / 704, 1);
+        await expect(mockup.getByText(preset.count > 1 ? 'Full Stack Developer' : 'Saturn Atlas', { exact: true })).toBeVisible();
+        if (preset.count === 1) {
+          const btnBox = await card.boundingBox();
+          if (width === 320) {
+            expect(Math.abs(btnBox.x - copyBox.x)).toBeLessThanOrEqual(1);
+          } else {
+            expect(Math.abs((btnBox.x + btnBox.width) - (copyBox.x + copyBox.width))).toBeLessThanOrEqual(1);
+          }
+        }
+        const surface = mockup.locator('.glyph-dot-surface');
+        await expect(surface).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        expect(await surface.evaluate(el => getComputedStyle(el, '::before').backgroundImage)).toContain('radial-gradient');
+        if (preset.count === 1) {
+          await expect(preview).toHaveAttribute('loading', 'eager');
+          await expect.poll(() => preview.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+        }
+        await preview.scrollIntoViewIfNeeded();
+        if (preset.count > 1) {
+          await expect(preview).toHaveClass(/glyph-renderer/);
+          await expect(preview.locator('.nanodes-glyph')).toHaveAccessibleName('TypeScript. Show next item');
+        }
+        await card.press('Enter');
+        await expect(page.getByRole('heading', { name: 'Compose and preview live.' })).toBeFocused();
+        await expect(frameButton(page, `Frame 1: ${preset.frame}`)).toHaveAttribute('aria-pressed', 'true');
+        await expect(counter(page)).toHaveText(`Frame 1 of ${preset.count}`);
+        const copy = frameButton(page, `Copy code · ${preset.count} ${preset.count === 1 ? 'frame' : 'frames'}`);
+        await expect(copy).toBeEnabled();
+        if (preset.count > 1) {
+          expect(await art(page).textContent()).toBe(await preview.locator('.nanodes-art').textContent());
+        }
+        await copy.press('Enter');
+        const code = await page.evaluate(() => window.copied);
+        const settings = JSON.parse(code.match(/const settings = (\{[\s\S]+?\n\});/)[1]);
+        expect(settings).toMatchObject({
+          autoplay: preset.autoplay, loop: preset.loop, transition: preset.transition, advanceOnClick: preset.count > 1,
+        });
+        if (preset.count === 1) {
+          await expect(glyph(page)).toHaveAttribute('role', 'img');
+          const png = await downloadPng(page, 1);
+          expect(png.subarray(1, 4).toString()).toBe('PNG');
+        } else {
+          await glyph(page).press('Enter');
+          await expect(counter(page)).toHaveText(`Frame 2 of ${preset.count}`);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      });
+    }
+  });
+}
+
+for (const [width, stacked] of [[1024, false], [881, false], [880, true], [768, true]]) {
+  test.describe(`gallery layout at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+
+    test('alternates sides or stacks copy above a wide preview', async ({ page }) => {
+      const gallery = page.getByRole('region', { name: 'See what glyphs can do.' });
+      for (const [title, mockup, first] of [['Portfolio hero', 'Portfolio homepage example', false], ['GitHub README banner', 'GitHub README example', true]]) {
+        const section = gallery.getByRole('region', { name: title, exact: true });
+        const [copy, preview] = await Promise.all([
+          section.getByRole('heading', { name: title }).boundingBox(),
+          section.getByRole('group', { name: mockup, exact: true }).boundingBox(),
+        ]);
+        if (stacked) {
+          expect(copy.y).toBeLessThan(preview.y);
+          expect(preview.width).toBeGreaterThan(Math.min(width - 100, 560));
+          expect(copy.width).toBeCloseTo(preview.width, 0);
+        } else {
+          expect(preview.y).toBeLessThan(copy.y + copy.height);
+          expect(preview.x < copy.x).toBe(first);
+          expect(preview.width).toBeGreaterThan(copy.width);
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  });
+}
+
+for (const width of [1280, 320]) {
+  test(`gallery cancellation preserves frame and settings edits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const readmeButton = frameButton(page, 'Open in playground — GitHub README banner');
+    const modal = page.getByRole('dialog', { name: 'Replace sequence' });
+    const editorHeading = page.getByRole('heading', { name: 'Compose and preview live.' });
+    await frameButton(page, 'Frame 2: ATLAS').click();
+    await frameButton(page, 'Animation').click();
+    const loop = page.getByRole('switch', { name: 'Loop', exact: true });
+    await loop.uncheck(); // Settings-only edit still requires confirmation.
+    await readmeButton.click();
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', { name: 'Cancel' }).press('Enter');
+    await expect(readmeButton).toBeFocused();
+    await expect(loop).not.toBeChecked();
+    await expect(counter(page)).toHaveText('Frame 2 of 3');
+
+    const caption = page.getByRole('textbox', { name: 'Caption', exact: true });
+    await loop.check();
+    await caption.fill('CUSTOM ATLAS');
+    await readmeButton.click();
+    await modal.press('Escape');
+    await expect(readmeButton).toBeFocused();
+    await expect(caption).toHaveValue('CUSTOM ATLAS');
+    await expect(counter(page)).toHaveText('Frame 2 of 3');
+
+    await readmeButton.click();
+    await modal.getByRole('button', { name: 'Replace sequence', exact: true }).press('Enter');
+    await expect(editorHeading).toBeFocused();
+    await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('combobox', { name: 'Transition' })).toHaveValue('None');
+    await expect(loop).not.toBeChecked();
+    await frameButton(page, 'Undo').press('Enter');
+    await expect(caption).toHaveValue('CUSTOM ATLAS');
+    await expect(loop).toBeChecked();
+    await expect(counter(page)).toHaveText('Frame 2 of 3');
+    await frameButton(page, 'Redo').press('Enter');
+    await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toHaveAttribute('aria-pressed', 'true');
+  });
+}
+
+test('gallery portfolio cycles through the tech stack and opens the same frames', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const preview = page.getByRole('group', { name: 'Portfolio tech stack preview' });
+  await preview.scrollIntoViewIfNeeded();
+  const tech = preview.locator('.nanodes-glyph');
+  await expect(tech).toHaveAccessibleName('TypeScript. Show next item');
+  await expect(preview).toContainText('01 / 05');
+  await expect(tech).toHaveAccessibleName('JavaScript. Show next item', { timeout: 6500 });
+  await expect(preview).toContainText('02 / 05');
+  await expect(preview.getByRole('button')).toHaveCount(1);
+  // Hover holds playback; moving away resumes.
+  await tech.hover();
+  await page.waitForTimeout(4000);
+  await expect(tech).toHaveAccessibleName('JavaScript. Show next item');
+  await page.mouse.move(0, 0);
+  await expect(tech).toHaveAccessibleName('React. Show next item', { timeout: 6500 });
+  await expect(preview).toContainText('03 / 05');
+  await tech.press('Enter');
+  await expect(tech).toHaveAccessibleName('Node.js. Show next item');
+  await expect(preview).toContainText('04 / 05');
+  await tech.press('Enter');
+  await expect(tech).toHaveAccessibleName('MongoDB. Show next item');
+  await expect(preview).toContainText('05 / 05');
+  await expect(tech).toHaveCSS('outline-style', 'none');
+  await frameButton(page, 'Open in playground — Portfolio hero').press('Enter');
+  await expect(counter(page)).toHaveText('Frame 1 of 5');
+  await expect(glyph(page)).toHaveAccessibleName('TypeScript. Next frame');
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await expect(counter(page)).toHaveText('Frame 2 of 5', { timeout: 6500 });
+});
+
+test.describe('gallery touch input', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 667 } });
+
+  test('Saturn asset failure preserves the current design and a tap can retry', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const card = frameButton(page, 'Open in playground — GitHub README banner');
+    await page.route('**/starters/saturn.png', route => route.fulfill({ status: 404 }));
+    await card.tap();
+    await expect(page.locator('.pg-export-notice')).toContainText('The README banner could not load.');
+    await expect(frameButton(page, 'Frame 1: STUDIO')).toHaveAttribute('aria-pressed', 'true');
+    await expect(frameButton(page, 'Copy code · 3 frames')).toBeEnabled();
+    await page.unroute('**/starters/saturn.png');
+    await card.tap();
+    await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Compose and preview live.' })).toBeFocused();
+  });
+});
+
 test('landing navigation, skip link and hero dock support keyboard and reduced motion', async ({ page, browserName }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });

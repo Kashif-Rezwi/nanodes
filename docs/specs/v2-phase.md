@@ -35,17 +35,11 @@ Preset links and generated README snippets were retired during export review.
 
 1. [x] **[Cell-by-cell dissolve and transition discovery](cell-by-cell-dissolve.md)** — Compared three dissolves against Shimmer and None. Seeded scatter, Ordered dither, and Clustered dissolve are implemented and verified locally. Public availability depends on a compatible package release.
 2. [x] **[Raster image input and single-image playground example](raster-image-input.md)** — Implemented locally. Sample local PNG and JPEG images into the glyph grid, then use the Saturn README banner starter to try a single-frame design and the selected-frame PNG export.
-3. [ ] **Landing-page use-case gallery** — Show four examples drawn from real uses. Opening each example in the playground still needs a design decision.
+3. [x] **[Landing-page use-case gallery](use-case-gallery.md)** — Portfolio Hero and GitHub README Banner open their matching starters. The two sections alternate preview sides on desktop and stack on phones.
 
-   - **Portfolio hero** — A personalized name or mark in the creator’s colors.
-   - **Project switcher** — Selecting a project changes its glyph silhouette and caption through `show(index)`.
-   - **Documentation header** — A branded illustration with an optional click-to-advance demo.
-   - **GitHub profile or project README** — A static banner using the selected-frame PNG.
-
-   **Done when** each example works on desktop and mobile and opens the matching preset.
 
 4. [ ] **Quickstart, contribution guide, and launch material** — Link the gallery to installation and the relevant framework recipes. Document how to contribute an original starter. Capture a short LinkedIn demo that shows a use case, a live edit, and the result running elsewhere. Outline a technical follow-up on Canvas sampling, DOM playback, reduced motion, and cleanup.
 
 ## Working through the plan
 
-The use-case gallery is next. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.
+The quickstart, contribution guide, and launch material come next. For each feature, define the implementation and checks in the [feature specification format](feature-spec.md), then build, verify, and review it before moving on. Check the affected flow on a narrow screen, with keyboard input, and with reduced motion. Use the [repository verification guide](../development.md#verification) to choose the build and test commands for that feature.

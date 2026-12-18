@@ -2,9 +2,11 @@
 
 [Website](https://nanodes.vercel.app) · [Playground](https://nanodes.vercel.app/#playground) · [API](https://github.com/Kashif-Rezwi/nanodes#prepare-content)
 
-Nanodes owns the DOM inside an empty host. Mount it after the host exists, and destroy it when the component is removed. Import `nanodes/styles.css` once in your app’s global CSS entry point. These examples use static content; remount to replace frames, or use the controller to change playback and transition mode.
+Install `nanodes` and import `nanodes/styles.css` once in your app’s global CSS entry point. Nanodes owns the DOM it creates inside an empty host. Mount it after the host exists, and destroy it when the component is removed.
 
-The playground’s **Code format** selector exports the full edited design for JavaScript, React, Astro, Vue, or Svelte. Generated designs pass playback settings through to the package and require a build with the `loop` option.
+These examples render a single static frame and work with the published `0.1.3` package. To animate, prepare multiple frames and use `autoplay: true`, or call `play()` from a visible control. Remount to replace content or use the controller to change playback and transition mode.
+
+The expanded playground on `develop` exports full designs as JavaScript, React, Astro, Vue or Svelte. Generated designs include current playback settings and require a build with the `loop` option. See [local package integration](https://github.com/Kashif-Rezwi/nanodes#local-package-integration) to try the development build.
 
 ## React / Next.js
 
@@ -82,12 +84,78 @@ Keep the `onMount` callback synchronous so Svelte uses its returned cleanup func
 
 ## Astro
 
-For static text, call `prepareTextFrame()` in component frontmatter, then render its escaped output in a `<pre aria-hidden="true">` using `.nanodes-text-art` inside `.nanodes-text`. Add a plain-text equivalent for assistive technology.
+Use a processed client-side script for mounted displays. A custom element gives each instance its own controller and cleanup, including when the element is removed during client-side navigation.
 
-For animated or SVG content, import `prepareImageFrames`/`mountDisplay` in a processed `<script>` and mount into the host. The portfolio integration uses this pattern without a UI framework. If the host survives page navigation, align cleanup with that navigation lifecycle rather than creating duplicate instances. See [Astro’s processed scripts](https://docs.astro.build/guides/client-side-scripts/).
+```astro
+<nanodes-glyph-example></nanodes-glyph-example>
+
+<script>
+  import { prepareFrames, mountDisplay, type DisplayController } from 'nanodes';
+  import 'nanodes/styles.css';
+
+  class GlyphExample extends HTMLElement {
+    private display?: DisplayController;
+
+    connectedCallback() {
+      if (this.display) return;
+      const frames = prepareFrames([
+        { label: 'Hello', nodes: [{ type: 'text', text: 'HELLO' }] },
+      ]);
+      this.display = mountDisplay(this, frames, { autoplay: false });
+    }
+
+    disconnectedCallback() {
+      this.display?.destroy();
+      this.display = undefined;
+    }
+  }
+
+  if (!customElements.get('nanodes-glyph-example')) {
+    customElements.define('nanodes-glyph-example', GlyphExample);
+  }
+</script>
+
+<style>
+  nanodes-glyph-example { display: block; }
+</style>
+```
+
+See [Astro's processed scripts](https://docs.astro.build/en/guides/client-side-scripts/).
+
+### Static server-rendered text
+
+If you only need static text, prepare the glyph rows on the server and provide the original text for assistive technology. No mounted controller or client script is necessary.
+
+```astro
+---
+import { prepareTextFrame } from 'nanodes';
+import 'nanodes/styles.css';
+
+const text = 'HELLO';
+const glyphs = prepareTextFrame(text, { columns: 19 });
+---
+
+<div class="nanodes-text">
+  <span class="visually-hidden">{text}</span>
+  <pre class="nanodes-text-art" aria-hidden="true" style="--nanodes-columns: 19; --nanodes-rows: 3">{glyphs}</pre>
+</div>
+
+<style>
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+```
 
 ## Browser requirements and scope
 
-Mounting requires DOM, `matchMedia`, `requestAnimationFrame` and `CSS.supports`; SVG preparation also requires Canvas 2D and Path2D. IntersectionObserver is optional: document visibility and manual pause still work without it. CSS uses container sizing, `color-mix()` and filters; rendering and fonts vary by browser.
+Mounting requires DOM, `matchMedia`, `requestAnimationFrame` and `CSS.supports`; SVG preparation also requires Canvas 2D and Path2D. IntersectionObserver is optional: document visibility and manual pause still work without it. CSS uses container sizing, `color-mix()` and filters. Rendering and fonts vary by browser. Respect reduced-motion preferences and provide a separate playback control for autoplaying content.
 
-Framework lifecycle examples are small integration recipes, not framework wrappers or a guarantee across every framework/browser version. Automated repository tests cover generation in Node and Chromium; wider browser compatibility remains a manual review responsibility.
+The recipes use the framework’s own lifecycle APIs and share the same Nanodes controller. The repository tests generation in Node and display behavior in Chromium, with a separate cross-browser playground suite. Verify your integration in the framework and browsers you support.

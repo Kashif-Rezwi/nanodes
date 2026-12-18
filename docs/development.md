@@ -48,6 +48,16 @@ CI calls this same script. It runs generation and display tests, a package-conte
 
 Generation tests cover block text, text composition, SVG silhouettes, and the image/caption preset. Text runs in Node and SVG checks use Chromium Canvas/Path2D. Chromium display tests cover attribution, glyph and link activation, tab order, and mount cleanup. Review affected visual and interaction behavior in the browser and record the actual browsers and checks used.
 
+To run the separate playground browser suite against the static website build:
+
+```sh
+npm run site:build
+npx playwright install chromium firefox webkit
+npx playwright test --config site/tests/playwright.config.mjs --browser=all
+```
+
+The suite covers editor behavior, raster input, exports, gallery interactions, accessibility and responsive layout. The full CI gate above does not run this separate suite.
+
 There is no dedicated lint or formatter command; follow `.editorconfig` and the surrounding code style. Report exact commands/results and any unperformed checks. Fix failures introduced by the task; report unrelated failures separately. Repeat passing checks only after further changes or to resolve a concrete concern.
 
 ## Tool instruction discovery

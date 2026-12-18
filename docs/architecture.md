@@ -55,8 +55,10 @@ The independent `site/` Next.js App Router app is statically exported. React, Ma
 
 `scripts/build.mjs` compiles strict TypeScript to ESM/declarations and copies CSS into generated `dist/`. Root and website dependencies have separate npm lockfiles.
 
-The package exports the ESM/types entry and `nanodes/styles.css`. Its allowlist ships `dist/`, the changelog, and consumer integration guide, alongside standard metadata, README, and license. Internal workflow files, website assets, and tests are excluded. `prepack` rebuilds for standalone packing.
+The package exports the ESM/types entry and `nanodes/styles.css`. Its allowlist ships `dist/`, the changelog, consumer integration guide, and README banner, alongside standard metadata, README, and license. Internal workflow files, website assets, and tests are excluded. `prepack` rebuilds for standalone packing.
 
-`scripts/serve.mjs` serves the library browser-test fixture and `dist/` on port 4173. With `--site`, it serves the built website on port 4174. CI uses the [shared verification command](development.md#verification). Vercel serves static `site/out/`. The [README](../README.md#website-development) describes production configuration.
+The [README banner](assets/readme-banner.png) is a 1200 × 400 capture of two displays rendered with `prepareFrames()` and `mountDisplay()`. It uses a lavender `NANODES` text frame in a 29 × 2 grid and the blue [Spark silhouette](../README.md#prepare-content) with a centered `CREATE` caption in a 26 × 16 grid. Both displays use a still frame with branding disabled.
+
+`scripts/serve.mjs` serves the library browser-test fixture and `dist/` on port 4173. With `--site`, it serves the built website on port 4174. CI uses the [shared verification command](development.md#verification). Vercel serves static `site/out/` using the root [vercel.json](../vercel.json) install, build and output settings. Pushes to `main` deploy production; other branches create previews. `SITE_URL` defaults to the package homepage and sets the canonical origin. Keep it set to the production URL for production and preview builds.
 
 Extend the architecture for concrete product requirements; defer generic scene graphs, framework wrappers, workers, GPU rendering, and library-level raster sampling until needed.

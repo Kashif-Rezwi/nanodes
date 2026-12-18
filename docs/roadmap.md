@@ -43,7 +43,7 @@ Current test scope and manual review requirements are in [development](developme
 
 The separate Next.js app is the only playground. Its implementation is described in [architecture](architecture.md#website); local commands and verification are in [development](development.md).
 
-The [v2 product plan](specs/v2-phase.md) tracks the live editor and its [full-sequence code and selected-frame PNG exports](specs/v2-phase.md#export-the-design). The [three cell dissolves](specs/cell-by-cell-dissolve.md), [raster input with the Saturn README banner starter](specs/raster-image-input.md), and [use-case gallery](specs/use-case-gallery.md) are implemented locally. The quickstart, contribution guide, and launch material come next.
+The [v2 product plan](specs/v2-phase.md) tracks the live editor and its [full-sequence code and selected-frame PNG exports](specs/v2-phase.md#export-the-design). The [three cell dissolves](specs/cell-by-cell-dissolve.md), [raster input with the Saturn README banner starter](specs/raster-image-input.md), and [use-case gallery](specs/use-case-gallery.md) are implemented locally. The public README provides an installation quickstart and API reference. Landing-page onboarding, the starter contribution guide, and launch material come next.
 
 ## Initial development phases (completed)
 

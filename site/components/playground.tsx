@@ -11,18 +11,37 @@ import {
   MAX_FRAMES,
   MIN_FRAMES,
   type EditorState,
+  type FrameDraft,
   type FrameMode,
+  type Settings,
   type StarterId,
   type UpdateStrategy,
+  usesRaster,
 } from "@/lib/playground/types";
+import { decodeRaster, type RasterImage } from "@/lib/playground/raster";
+import type { GalleryExample } from "@/lib/playground/gallery";
 import { editorHistoryReducer, historyCommand } from "@/lib/playground-history";
 import { CopyCodeButton, DownloadFrameButton } from "./playground/ExportActions";
 import { Inspector } from "./playground/Inspector";
 import { useNanodesDisplay } from "./playground/useNanodesDisplay";
 import { PlaygroundFrames, StarterExamples } from "./playground-frames";
+import { UseCaseGallery } from "./use-case-gallery";
 
 const fallbackText = frameName(defaultExample.frames[0]);
 const fallback = prepareTextFrame(fallbackText, { columns: defaults.columns, align: "center" });
+
+function sameSettings(left: Settings, right: Settings) {
+  return (Object.keys(defaults) as (keyof Settings)[]).every(key => left[key] === right[key]);
+}
+
+function isTransitionOnlyEdit(previous: EditorState, next: EditorState) {
+  return previous.drafts === next.drafts
+    && previous.selectedId === next.selectedId
+    && previous.settings.transition !== next.settings.transition
+    && (Object.keys(defaults) as (keyof Settings)[]).every(
+      key => key === "transition" || previous.settings[key] === next.settings[key],
+    );
+}
 
 export function Playground() {
   const [history, dispatch] = useReducer(editorHistoryReducer, {
@@ -31,15 +50,22 @@ export function Playground() {
   });
   const state = history.present;
   const { drafts, selectedId, activeId } = state;
-  const [pendingStarter, setPendingStarter] = useState<StarterId | null>(null);
+  const [pendingStarter, setPendingStarter] = useState<{ id: StarterId; gallery?: GalleryExample } | null>(null);
+  const dialogOrigin = useRef("playground-starters");
+  const confirmedGallery = useRef<GalleryExample | null>(null);
   const [expanded, setExpanded] = useState({ frame: true, animation: false, appearance: false, advanced: false });
   const [exportNotice, setExportNotice] = useState<{ id: number; message: string } | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [rasterLoading, setRasterLoading] = useState(false);
+  const [rasterError, setRasterError] = useState("");
+  const rasterRequest = useRef<AbortController | null>(null);
+  const saturnFrames = useRef<readonly FrameDraft[] | null>(null);
   const nextId = useRef(0);
   const nextFocus = useRef<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const preview = useNanodesDisplay(state, history.mountRevision, reduced, id => {
+    cancelRasterImport();
     setFeedback("");
     dispatch({ type: "select", id });
   });
@@ -50,6 +76,9 @@ export function Playground() {
   const canRemove = frameCount > MIN_FRAMES;
   const position = drafts.findIndex(frame => frame.id === selectedId);
   const draft = drafts[position];
+  const starterFrames = activeId === "saturn" ? saturnFrames.current
+    : starterExamples.find(example => example.id === activeId)?.frames;
+  const exportArt = rasterLoading ? undefined : preview.accepted;
   const errors = preview.validation?.errors;
   const firstInvalid = drafts.findIndex(frame => errors?.has(frame.id));
   const error = selectedId ? errors?.get(selectedId) : undefined;
@@ -63,9 +92,8 @@ export function Playground() {
     : `${String(position + 1).padStart(2, "0")} / ${String(frameCount).padStart(2, "0")}`;
   const reducedBlocked = Boolean(reduced && frameCount > 1 && !problem);
   const singleFrameNote = !problem && frameCount === 1 ? "Add another frame to play a sequence." : "";
-  const infoNotice = !problem && !reducedBlocked
-    ? (preview.holding ? "Paused while inspecting preview." : feedback)
-    : "";
+  const infoNotice = rasterLoading && !usesRaster(draft) ? "Reading image…"
+    : !problem && !reducedBlocked ? (preview.holding ? "Paused while inspecting preview." : feedback) : "";
 
   function notifyExport(message: string) {
     setExportNotice(current => ({ id: (current?.id ?? 0) + 1, message }));
@@ -83,6 +111,8 @@ export function Playground() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
+  useEffect(() => () => rasterRequest.current?.abort(), []);
+
   useEffect(() => {
     if (nextFocus.current) {
       const target = document.getElementById(nextFocus.current)
@@ -90,29 +120,133 @@ export function Playground() {
         || document.querySelector<HTMLElement>('.playground button[aria-label="Add frame"]');
       nextFocus.current = null;
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      const scrollTarget = target?.id === "playground-title"
+        ? document.getElementById("playground") ?? target
+        : target;
+      scrollTarget?.scrollIntoView({ block: target?.id === "playground-title" ? "start" : "nearest", inline: "nearest", behavior: "instant" });
     }
   }, [state, selectedId]);
 
-  function commitEdit(value: EditorState, strategy: UpdateStrategy, coalesceKey?: string, notice = "") {
-    preview.stop();
+  function commitEdit(value: EditorState, strategy: UpdateStrategy, coalesceKey?: string, notice = "", preservePlayback = false) {
+    cancelRasterImport();
+    if (!preservePlayback) preview.stop();
     setFeedback(notice);
     dispatch({ type: "change", value, strategy, coalesceKey, timestamp: Date.now() });
   }
 
-  function loadStarter(id: StarterId) {
-    const example = starterExamples.find((entry) => entry.id === id);
-    if (!example) return;
-    commitEdit({ ...state, drafts: example.frames, selectedId: example.frames[0].id, activeId: id }, "remount");
-    if (state.settings.autoplay) preview.autoplay(true);
-    setPendingStarter(null);
+  function cancelRasterImport() {
+    rasterRequest.current?.abort();
+    rasterRequest.current = null;
+    setRasterLoading(false);
+    setRasterError("");
   }
 
-  function requestStarter(id: StarterId) {
-    const starter = starterExamples.find((entry) => entry.id === activeId);
-    const clean = starter?.frames.length === frameCount && drafts.every((item, index) => item === starter.frames[index]);
-    if (!clean) setPendingStarter(id);
-    else if (id !== activeId) loadStarter(id);
+  async function importRaster(
+    read: (signal: AbortSignal) => Promise<RasterImage>,
+    apply: (raster: RasterImage) => void,
+    onError: (message: string) => void,
+  ) {
+    cancelRasterImport();
+    const request = new AbortController();
+    rasterRequest.current = request;
+    setRasterLoading(true);
+    preview.stop();
+    try {
+      const raster = await read(request.signal);
+      if (!request.signal.aborted) apply(raster);
+    } catch (error) {
+      if (request.signal.aborted) return;
+      const message = error instanceof Error ? error.message : "The image could not be opened.";
+      onError(message);
+    } finally {
+      if (rasterRequest.current === request) {
+        rasterRequest.current = null;
+        setRasterLoading(false);
+      }
+    }
+  }
+
+  function pickRaster(file: File) {
+    if (!draft || !usesRaster(draft)) return;
+    void importRaster(
+      signal => decodeRaster(file, signal),
+      raster => commitEdit({ ...state, drafts: drafts.map(frame => frame === draft ? { ...frame, raster } : frame) }, "remount"),
+      message => setRasterError(draft.raster ? message + " Kept the previous image." : message),
+    );
+  }
+
+  function loadStarter(id: StarterId, gallery?: GalleryExample) {
+    const example = starterExamples.find((entry) => entry.id === id);
+    if (!example) return;
+    setPendingStarter(null);
+    const resetGalleryBaseline = !gallery
+      && state.galleryBaseline !== undefined
+      && sameSettings(state.settings, state.galleryBaseline);
+    const settings = gallery
+      ? { ...defaults, ...gallery.settings }
+      : resetGalleryBaseline
+        ? defaults
+        : state.settings;
+    function apply(frames: readonly FrameDraft[]) {
+      if (gallery) nextFocus.current = "playground-title";
+      commitEdit({
+        ...state, drafts: frames, selectedId: frames[0].id, activeId: id, settings,
+        galleryBaseline: gallery ? settings : undefined,
+      }, "remount");
+      if (frames.length > 1 && settings.autoplay) preview.autoplay(true);
+      if (id === "saturn") setExpanded(current => ({ ...current, frame: true }));
+    }
+    const asset = example.rasterAsset;
+    if (!asset) {
+      apply(example.frames);
+      return;
+    }
+    if (saturnFrames.current) {
+      apply(saturnFrames.current);
+      return;
+    }
+    void importRaster(async signal => {
+      const response = await fetch(asset, { signal });
+      if (!response.ok) throw new Error("The README banner could not load.");
+      return decodeRaster(new File([await response.blob()], "saturn.png"), signal);
+    }, raster => {
+      saturnFrames.current = example.frames.map(frame => ({ ...frame, raster }));
+      apply(saturnFrames.current);
+    }, () => notifyExport("The README banner could not load. Try opening it again."));
+  }
+
+  function requestStarter(id: StarterId, gallery?: GalleryExample) {
+    if (!gallery) cancelRasterImport();
+    const clean = starterFrames?.length === frameCount && drafts.every((item, index) => item === starterFrames[index]);
+    if (!clean || (gallery && (rasterLoading || !sameSettings(state.settings, state.galleryBaseline ?? defaults)))) {
+      dialogOrigin.current = gallery ? `gallery-open-${id}` : "playground-starters";
+      setPendingStarter({ id, gallery });
+      return;
+    }
+    if (id !== activeId || (gallery && !sameSettings(state.settings, { ...defaults, ...gallery.settings }))) {
+      loadStarter(id, gallery);
+    } else if (gallery) {
+      const heading = document.getElementById("playground-title");
+      heading?.focus({ preventScroll: true });
+      (document.getElementById("playground") ?? heading)?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }
+
+  function confirmStarter() {
+    if (!pendingStarter) return;
+    if (pendingStarter.gallery) {
+      confirmedGallery.current = pendingStarter.gallery;
+      setPendingStarter(null);
+    } else {
+      loadStarter(pendingStarter.id);
+    }
+  }
+
+  function finishStarterDialog() {
+    const gallery = confirmedGallery.current;
+    confirmedGallery.current = null;
+    document.getElementById(dialogOrigin.current)?.focus({ preventScroll: true });
+    if (gallery) loadStarter(gallery.id, gallery);
   }
 
   function addFrame(mode: FrameMode) {
@@ -165,6 +299,7 @@ export function Playground() {
   function runHistory(command: "undo" | "redo", activeElement?: Element | null) {
     const target = command === "undo" ? history.past.at(-1) : history.future[0];
     if (!target) return;
+    cancelRasterImport();
     preview.stop();
     setFeedback("");
     const keepCurrentControl = activeElement instanceof HTMLElement
@@ -199,7 +334,7 @@ export function Playground() {
     }
   }
 
-  return (
+  const editor = (
     <div className="playground" onFocus={revealInspectorFocus} onKeyDown={handleHistory} onClickCapture={(event) => {
       // Keep keyboard shortcuts available after Safari pointer interactions.
       const target = event.target;
@@ -209,8 +344,11 @@ export function Playground() {
       if (control && event.currentTarget.contains(control)) control.focus({ preventScroll: true });
     }}>
       <div className="playground-heading">
-        <MetaLabel uppercase className="section-kicker">PLAYGROUND</MetaLabel>
-        <h2 id="playground-title">Compose and preview live.</h2>
+        <div>
+          <MetaLabel uppercase className="section-kicker">PLAYGROUND</MetaLabel>
+          <h2 id="playground-title" tabIndex={-1}>Compose and preview live.</h2>
+        </div>
+        <p className="playground-hint">Pick a starter, paste an SVG path, or upload a PNG or JPEG.</p>
       </div>
       <Panel className="playground-layout">
         <div className="playground-timeline">
@@ -267,7 +405,7 @@ export function Playground() {
                 {frameCount === 0 ? "Add a frame to preview it." : "This frame has no valid preview yet."}
               </p>
             )}
-            <DownloadFrameButton state={state} art={preview.accepted} position={position} onNotice={notifyExport} />
+            <DownloadFrameButton state={state} art={exportArt} position={position} onNotice={notifyExport} />
           </div>
           <div className="playground-actions">
             <Dock label="Playback controls" className="playground-dock">
@@ -284,6 +422,7 @@ export function Playground() {
                 variant="ghost"
                 size="xs"
                 className="playground-play"
+                data-playing={isPlaying || undefined}
                 disabled={playDisabled}
                 label={playLabel}
                 aria-describedby={reducedBlocked ? "playground-motion-note" : undefined}
@@ -318,7 +457,7 @@ export function Playground() {
               )}
               {infoNotice && <div className="playground-notice" role="status">{infoNotice}</div>}
               <VisuallyHidden role="status">
-                {isPlaying ? "Playing sequence." : preview.playback === "paused" ? "Sequence paused."
+                {isPlaying && !preview.holding ? "Playing sequence." : preview.playback === "paused" ? "Sequence paused."
                   : preview.playback === "finished" ? "Sequence finished." : ""}
               </VisuallyHidden>
             </div>
@@ -326,37 +465,52 @@ export function Playground() {
         </div>
         <aside className="playground-form" aria-label="Inspector">
           <Inspector state={state} frame={draft} diagnostic={error} expanded={expanded}
+            originalFrame={starterFrames?.find(frame => frame.id === selectedId)}
             settingsPanel={preview.settingsPanel}
+            rasterLoading={rasterLoading} rasterError={rasterError} onRasterPick={pickRaster}
             onToggle={section => setExpanded(current => ({ ...current, [section]: !current[section] }))}
             onChange={(value, strategy, coalesceKey) => {
-              commitEdit(value, strategy, coalesceKey);
+              commitEdit(value, strategy, coalesceKey, "", isTransitionOnlyEdit(state, value));
               if (value.settings.autoplay && !state.settings.autoplay) preview.autoplay(false);
             }} />
           <div className="pg-inspector-footer">
-            <CopyCodeButton state={state} art={preview.accepted} onNotice={notifyExport} />
+            <CopyCodeButton state={state} art={exportArt} onNotice={notifyExport} />
           </div>
         </aside>
       </Panel>
-      <span className="pg-export-notice" role="status">{exportNotice?.message ?? ""}</span>
       <Modal
         opened={pendingStarter !== null}
         onClose={() => setPendingStarter(null)}
-        onExitTransitionEnd={() => document.getElementById("playground-starters")?.focus({ preventScroll: true })}
+        onExitTransitionEnd={finishStarterDialog}
         title="Replace sequence"
         returnFocus={false}
         classNames={{ content: "ui-popup" }}
         centered
       >
-        <p>Load the starter example? Your current frames will be replaced.</p>
+        <p>{pendingStarter?.gallery
+          ? "Open this example? It will replace your current frames and settings. You can undo this anytime."
+          : "Load the starter example? Your current frames will be replaced. You can undo this anytime."}</p>
         <div className="playground-confirm">
           <Button variant="secondary" size="sm" data-autofocus onClick={() => setPendingStarter(null)}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" onClick={() => pendingStarter && loadStarter(pendingStarter)}>
+          <Button variant="primary" size="sm" onClick={confirmStarter}>
             Replace sequence
           </Button>
         </div>
       </Modal>
     </div>
+  );
+
+  return (
+    <>
+      <UseCaseGallery onOpen={example => requestStarter(example.id, example)} />
+      <section className="section band-deep" id="playground" aria-labelledby="playground-title">
+        <div className="container stage-reveal">
+          {editor}
+        </div>
+      </section>
+      <span className="pg-export-notice" role="status">{exportNotice?.message ?? ""}</span>
+    </>
   );
 }

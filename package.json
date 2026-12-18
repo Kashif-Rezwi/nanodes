@@ -38,7 +38,8 @@
   "files": [
     "dist",
     "CHANGELOG.md",
-    "docs/integrations.md"
+    "docs/integrations.md",
+    "docs/assets/readme-banner.png"
   ],
   "exports": {
     ".": {

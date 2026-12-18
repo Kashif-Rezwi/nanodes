@@ -67,6 +67,7 @@ export function Icon({
   return (
     <svg
       className={className ? `ui-icon ${className}` : "ui-icon"}
+      data-icon={name}
       width={size}
       height={size}
       viewBox="0 0 16 16"

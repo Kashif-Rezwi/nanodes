@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Library
+
+- Add `scatter`, `dither` and `cluster` cell-dissolve transitions with an integrated scramble effect.
+- Add explicit `loop` control, enabled by default alongside autoplay. Non-looping sequences stop at the final frame and can replay from the beginning.
+- Preserve playback when the glyph is activated. Pointer hover holds autoplay and leaving resumes it without requiring the glyph to lose focus.
+
+### Website and playground
+
+- Build, reorder, edit, undo and redo sequences of up to 24 frames, with shared animation, appearance and grid settings.
+- Copy the complete validated design as JavaScript, React, Astro, Vue or Svelte, and download the selected settled frame as a PNG.
+- Sample local PNG and JPEG images into the glyph grid and export their prepared artwork without the original image file.
+- Add portfolio tech-stack and Saturn README-banner examples that open as editable playground starters.
+
+### Documentation
+
+- Update the README and framework guide with a compatible quickstart, API defaults, playback behavior, image workflows and a Nanodes-rendered banner.
+
 ## 0.1.3 — 2026-12-11
 
 - Keep the built-in Explore badge inset from the display edges while allowing it to fit compact image and text displays.

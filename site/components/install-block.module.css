@@ -1,0 +1,25 @@
+@layer sections {
+  .tabs {
+    margin-inline-start: auto;
+    margin-inline-end: var(--space-2);
+  }
+
+  .tabs > button {
+    padding-inline: 10px;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+  }
+
+  @container (max-width: 440px) {
+    .tabs {
+      order: 3;
+      flex-basis: 100%;
+      width: 100%;
+      margin-inline: 0;
+    }
+
+    .tabs > button {
+      padding-inline: var(--space-1);
+    }
+  }
+}

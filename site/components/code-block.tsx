@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CopyButton } from "./copy-button";
 import { MetaLabel, Panel, PanelBody, PanelHeader } from "./ui";
 
@@ -28,11 +29,17 @@ export function CodeBlock({
   code,
   language,
   label,
+  highlightLines,
+  headerExtra,
+  topSlot,
 }: {
   title: string;
   code: string;
   language: "javascript" | "shell";
   label: string;
+  highlightLines?: readonly [number, number] | null;
+  headerExtra?: ReactNode;
+  topSlot?: ReactNode;
 }) {
   return (
     <Panel
@@ -47,16 +54,28 @@ export function CodeBlock({
           </MetaLabel>
           <MetaLabel className="code-file-name">{title}</MetaLabel>
         </span>
+        {headerExtra}
         <CopyButton value={code} label={`Copy ${label}`} />
       </PanelHeader>
+      {topSlot}
       <PanelBody className="code-window-body">
         <pre tabIndex={0} aria-label={label}>
           <code>
-            {code.split("\n").map((line, index) => (
-              <span className="code-line" key={index}>
-                {language === "javascript" ? highlight(line) : line || " "}
-              </span>
-            ))}
+            {code.split("\n").map((line, index) => {
+              const lineNo = index + 1;
+              const isHighlighted =
+                highlightLines != null &&
+                lineNo >= highlightLines[0] &&
+                lineNo <= highlightLines[1];
+              return (
+                <span
+                  className={isHighlighted ? "code-line code-line-active" : "code-line"}
+                  key={index}
+                >
+                  {language === "javascript" ? highlight(line) : line || " "}
+                </span>
+              );
+            })}
           </code>
         </pre>
       </PanelBody>

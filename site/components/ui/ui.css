@@ -142,6 +142,10 @@
   outline-offset: var(--focus-offset);
 }
 
+.ui-button .ui-icon[data-icon="arrow-right"] {
+  transition: transform var(--motion-fast);
+}
+
 /* Panels & Shells */
 .ui-panel {
   background: var(--color-sunken);
@@ -179,6 +183,11 @@
 
 .ui-dock .ui-icon-button:focus-visible {
   outline-offset: -2px;
+}
+
+.ui-dock .ui-icon-button:not(:disabled, [aria-disabled="true"])[data-playing] {
+  color: var(--color-accent);
+  background: var(--color-surface-selected);
 }
 
 .ui-dock-divider {
@@ -258,7 +267,7 @@
 
 .ui-section-body {
   display: grid;
-  gap: var(--space-3);
+  gap: 10px;
   padding: var(--space-2) var(--space-4) var(--space-4);
 }
 
@@ -365,6 +374,10 @@
   background: var(--color-sunken);
 }
 
+.ui-segments:where([data-size="xs"]) {
+  height: var(--control-xs);
+}
+
 .ui-segments::before {
   content: "";
   position: absolute;
@@ -378,7 +391,8 @@
   border-radius: var(--radius-xs);
 }
 
-.ui-segments label {
+.ui-segments label,
+.ui-segments > button {
   position: relative;
   display: grid;
   place-items: center;
@@ -386,7 +400,20 @@
   cursor: pointer;
 }
 
-.ui-segments label:has(input:focus-visible) {
+.ui-segments > button {
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color var(--motion-fast);
+}
+
+.ui-segments label:has(input:focus-visible),
+.ui-segments > button:focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: -2px;
 }
@@ -406,22 +433,27 @@
   font-size: var(--text-xs);
   font-weight: 550;
   white-space: nowrap;
+  transition: color var(--motion-fast);
 }
 
-.ui-segments input:checked + span {
+.ui-segments input:checked + span,
+.ui-segments > button[aria-pressed="true"] {
   color: var(--color-text-primary);
 }
 
 .ui-segments[data-with-icons] {
   container-type: inline-size;
+  height: auto;
+  min-height: var(--control-sm);
 }
 
 .ui-segments[data-with-icons] label > span {
   display: inline-flex;
   align-items: center;
-  gap: clamp(3px, 1.25cqi, 4px);
+  gap: clamp(3px, 1.1cqi, 4px);
   max-width: 100%;
-  font-size: clamp(11px, 4.4cqi, 12px);
+  padding: 3px 2px;
+  font-size: clamp(10.5px, 4.1cqi, 12px);
   line-height: 1.1;
   text-align: center;
   white-space: normal;
@@ -565,6 +597,15 @@
     color: var(--color-text-primary);
   }
 
+  .ui-button:not(:disabled, [aria-disabled="true"]):hover .ui-icon[data-icon="arrow-right"] {
+    transform: translateX(2px);
+  }
+
+  .ui-dock .ui-icon-button:not(:disabled, [aria-disabled="true"])[data-playing]:hover {
+    background: color-mix(in oklab, var(--color-surface-selected) 85%, var(--color-accent));
+    color: var(--color-accent);
+  }
+
   .ui-section h3 > button:hover {
     background: var(--color-surface-hover);
     color: var(--color-text-primary);
@@ -576,7 +617,8 @@
     border-color: var(--color-text-muted);
   }
 
-  .ui-segments label:hover span {
+  .ui-segments label:hover span,
+  .ui-segments > button:hover {
     color: var(--color-text-primary);
   }
 }
@@ -599,6 +641,7 @@
   }
 
   .ui-segments label:has(input:checked),
+  .ui-segments > button[aria-pressed="true"],
   .ui-toggle input:checked {
     outline: 1px solid Highlight;
   }

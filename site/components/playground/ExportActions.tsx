@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "@mantine/core";
 import { Button, Icon, IconButton, SelectField } from "@/components/ui";
 import type { Artwork } from "@/lib/playground";
 import { downloadBanner } from "@/lib/playground/banner";
 import { codeFormats, embedCode } from "@/lib/playground/code";
-import type { EditorState } from "@/lib/playground/types";
+import { usesRaster, type EditorState } from "@/lib/playground/types";
 
 interface ExportProps {
   state: EditorState;
@@ -18,9 +18,11 @@ type CopiedDesign = Pick<EditorState, "drafts" | "settings"> & { format: CodeFor
 export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
   const [copied, setCopied] = useState<CopiedDesign | null>(null);
   const [format, setFormat] = useState<CodeFormat>(codeFormats[0]);
+  const request = useRef(0);
   const { drafts, settings } = state;
   const isCurrentCopy = art && copied?.format === format && copied.drafts === drafts && copied.settings === settings;
   const count = drafts.length;
+  const prepared = drafts.some(usesRaster);
   const frames = count === 1 ? "1 frame" : `${count} frames`;
 
   useEffect(() => {
@@ -29,14 +31,19 @@ export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
     return () => window.clearTimeout(timer);
   }, [copied]);
 
+  useEffect(() => () => { request.current++; }, []);
+
   async function copyCode() {
     if (!art) return;
+    const id = ++request.current;
     setCopied(null);
     try {
       await navigator.clipboard.writeText(embedCode(state, art, format.value));
+      if (request.current !== id) return;
       setCopied({ format, drafts, settings });
       onNotice(`${format.label} copied for ${count === 1 ? frames : `all ${frames}`}.`);
     } catch {
+      if (request.current !== id) return;
       onNotice(`Copy failed for ${format.label}. Allow clipboard access and try again.`);
     }
   }
@@ -49,6 +56,7 @@ export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
         className="pg-copy-code"
         aria-label={`Copy code · ${frames}`}
         aria-description={`Copy ${format.label} for the entire sequence and its settings.`}
+        aria-describedby={prepared ? "pg-copy-raster-note" : undefined}
         disabled={!art}
         onClick={copyCode}
       >
@@ -62,6 +70,7 @@ export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
           const next = codeFormats.find(option => option.value === value);
           if (next) setFormat(next);
         }} />
+      {prepared && <small id="pg-copy-raster-note" className="pg-copy-raster-note">Copies the sampled glyph rows.</small>}
     </>
   );
 }

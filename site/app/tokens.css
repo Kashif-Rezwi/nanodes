@@ -3,6 +3,7 @@
 
   /* Surface hierarchy */
   --color-bg: #1b1f29;
+  --color-bg-deep: #131720;
   --color-sunken: #161b23;
   --color-surface-1: #1d232d;
   --color-surface-2: #272e3a;
@@ -48,6 +49,10 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
+
+  /* Section cadence */
+  --section-stage: clamp(680px, 100svh, 960px);
+  --section-gap: clamp(72px, 10svh, 128px);
 
   /* Radii */
   --radius-xs: 4px;

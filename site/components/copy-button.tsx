@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { VisuallyHidden } from "@mantine/core";
 import { Button, Icon } from "@/components/ui";
 
 export function CopyButton({
@@ -10,43 +11,58 @@ export function CopyButton({
   value: string;
   label: string;
 }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  const [result, setResult] = useState<{ value: string; status: "copied" | "error" } | null>(null);
+  const status = result?.value === value ? result.status : "idle";
+  const request = useRef(0);
+
+  useEffect(() => {
+    if (!result) return;
+    const timer = window.setTimeout(() => setResult(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+
+  useEffect(() => () => { request.current++; }, []);
 
   async function copy() {
-    if (timer.current) clearTimeout(timer.current);
+    const id = ++request.current;
+    setResult(null);
     try {
       await navigator.clipboard.writeText(value);
-      setStatus("copied");
+      if (request.current === id) setResult({ value, status: "copied" });
     } catch {
-      setStatus("error");
+      if (request.current === id) setResult({ value, status: "error" });
     }
-    timer.current = setTimeout(() => setStatus("idle"), 2400);
   }
 
-  const text =
+  const announcement =
     status === "copied"
       ? "Copied"
       : status === "error"
-        ? "Select code"
-        : "Copy";
+        ? "Copy failed. Select code manually."
+        : "";
 
   return (
     <Button
       variant="secondary"
       size="xs"
       className="copy-button"
-      aria-label={status === "idle" ? label : text}
+      data-status={status}
+      aria-label={status === "idle" ? label : announcement}
       onClick={copy}
     >
-      <Icon name={status === "copied" ? "check" : "copy"} size={14} />
-      <span role="status">{text}</span>
+      <span className="copy-button-state" data-active={status === "idle" || undefined} aria-hidden="true">
+        <Icon name="copy" size={14} />
+        <span>Copy</span>
+      </span>
+      <span className="copy-button-state copy-button-copied" data-active={status === "copied" || undefined} aria-hidden="true">
+        <Icon name="check" size={14} />
+        <span>Copied</span>
+      </span>
+      <span className="copy-button-state copy-button-error" data-active={status === "error" || undefined} aria-hidden="true">
+        <Icon name="copy" size={14} />
+        <span>Failed</span>
+      </span>
+      <VisuallyHidden role="status">{announcement}</VisuallyHidden>
     </Button>
   );
 }

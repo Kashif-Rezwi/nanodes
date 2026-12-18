@@ -49,5 +49,3 @@ const display = mountDisplay(
 
 // When your component unmounts:
 // display.destroy();`;
-
-export const setupCommands = `npm install nanodes`;

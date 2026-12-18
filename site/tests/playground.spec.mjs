@@ -19,13 +19,316 @@ test.beforeEach(async ({ page }) => {
   await expect(glyph(page)).toHaveAccessibleName('Spark: STUDIO. Next frame');
 });
 
+const galleryCases = [
+  { title: 'Portfolio hero', mockup: 'Portfolio homepage example', context: 'Kashif Rezwi',
+    frame: 'TYPESCRIPT', count: 5, autoplay: true, loop: true, transition: 'shimmer' },
+  { title: 'GitHub README banner', mockup: 'GitHub README example', context: 'README.md',
+    frame: 'Saturn with rings and stars', count: 1, autoplay: false, loop: false, transition: 'none' },
+];
+
+for (const width of [1280, 320]) {
+  test.describe(`gallery at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
+
+    for (const preset of galleryCases) {
+      test(`gallery loads ${preset.title} and its settings`, async ({ page }) => {
+        await captureCopy(page);
+        const gallery = page.getByRole('region', { name: 'See what glyphs can do.' });
+        await expect(gallery.getByRole('region')).toHaveCount(2);
+        const section = gallery.getByRole('region', { name: preset.title, exact: true });
+        const card = section.getByRole('button', { name: `Open in playground — ${preset.title}` });
+        const mockup = section.getByRole('group', { name: preset.mockup, exact: true });
+        const preview = preset.count > 1
+          ? mockup.getByRole('group', { name: 'Portfolio tech stack preview' })
+          : mockup.getByRole('img', { name: /Saturn’s rings and surrounding stars/ });
+        await expect(mockup.getByText(preset.context, { exact: true })).toBeVisible();
+        const heading = section.getByRole('heading', { name: preset.title });
+        const [copyBox, previewBox, galleryHeadingBox, heroBox] = await Promise.all([
+          heading.boundingBox(),
+          mockup.boundingBox(),
+          gallery.getByRole('heading', { name: 'See what glyphs can do.' }).boundingBox(),
+          page.getByRole('region', { name: 'Small glyphs. Big personality.' }).boundingBox(),
+        ]);
+        expect(copyBox).not.toBeNull();
+        expect(previewBox).not.toBeNull();
+        expect(Math.abs(galleryHeadingBox.x - heroBox.x)).toBeLessThanOrEqual(1);
+        if (width === 320) {
+          expect(copyBox.width).toBeCloseTo(previewBox.width, 0);
+          expect(copyBox.x).toBe(previewBox.x);
+          expect(copyBox.y).toBeLessThan(previewBox.y);
+        } else {
+          expect(previewBox.width).toBeGreaterThan(copyBox.width);
+          if (preset.count > 1) {
+            expect(copyBox.x).toBeLessThan(previewBox.x);
+          } else {
+            expect(previewBox.x).toBeLessThan(copyBox.x);
+          }
+        }
+        const artBox = await (preset.count > 1 ? preview.locator('.nanodes-glyph') : preview).boundingBox();
+        if (width === 1280) expect(previewBox.width).toBeGreaterThan(600);
+        expect(artBox.width).toBeGreaterThan(previewBox.width * (preset.count > 1 ? 0.45 : 0.85));
+        if (preset.count === 1) expect(artBox.width / artBox.height).toBeCloseTo(1280 / 704, 1);
+        await expect(mockup.getByText(preset.count > 1 ? 'Full Stack Developer' : 'Saturn Atlas', { exact: true })).toBeVisible();
+        if (preset.count > 1) {
+          const name = mockup.getByText('Kashif Rezwi', { exact: true });
+          const description = mockup.getByText(/Building scalable SaaS/);
+          const nameBox = await name.boundingBox();
+          if (width === 320) {
+            const centerX = box => box.x + box.width / 2;
+            expect(nameBox.y).toBeGreaterThan(artBox.y + artBox.height);
+            expect((await description.boundingBox()).y).toBeGreaterThan(nameBox.y + nameBox.height);
+            expect(Math.abs(centerX(artBox) - centerX(previewBox))).toBeLessThanOrEqual(1);
+            await expect(name).toHaveCSS('text-align', 'center');
+            await expect(description).toHaveCSS('text-align', 'center');
+          } else {
+            expect(nameBox.x + nameBox.width).toBeLessThan(artBox.x);
+          }
+        }
+        if (preset.count === 1) {
+          const btnBox = await card.boundingBox();
+          if (width === 320) {
+            expect(Math.abs(btnBox.x - copyBox.x)).toBeLessThanOrEqual(1);
+          } else {
+            expect(Math.abs((btnBox.x + btnBox.width) - (copyBox.x + copyBox.width))).toBeLessThanOrEqual(1);
+          }
+        }
+        const surface = mockup.locator('.glyph-dot-surface');
+        await expect(surface).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        expect(await surface.evaluate(el => getComputedStyle(el, '::before').backgroundImage)).toContain('radial-gradient');
+        if (preset.count === 1) {
+          await expect(preview).toHaveAttribute('loading', 'eager');
+          await expect.poll(() => preview.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+        }
+        await preview.scrollIntoViewIfNeeded();
+        if (preset.count > 1) {
+          await expect(preview).toHaveClass(/glyph-renderer/);
+          await expect(preview.locator('.nanodes-glyph')).toHaveAccessibleName('TypeScript. Show next item');
+        }
+        await card.press('Enter');
+        await expect(page.getByRole('heading', { name: 'Compose and preview live.' })).toBeFocused();
+        await expect(frameButton(page, `Frame 1: ${preset.frame}`)).toHaveAttribute('aria-pressed', 'true');
+        await expect(counter(page)).toHaveText(`Frame 1 of ${preset.count}`);
+        const copy = frameButton(page, `Copy code · ${preset.count} ${preset.count === 1 ? 'frame' : 'frames'}`);
+        await expect(copy).toBeEnabled();
+        if (preset.count > 1) {
+          expect(await art(page).textContent()).toBe(await preview.locator('.nanodes-art').textContent());
+        }
+        await copy.press('Enter');
+        const code = await page.evaluate(() => window.copied);
+        const settings = JSON.parse(code.match(/const settings = (\{[\s\S]+?\n\});/)[1]);
+        expect(settings).toMatchObject({
+          autoplay: preset.autoplay, loop: preset.loop, transition: preset.transition, advanceOnClick: preset.count > 1,
+        });
+        if (preset.count === 1) {
+          await expect(glyph(page)).toHaveAttribute('role', 'img');
+          const png = await downloadPng(page, 1);
+          expect(png.subarray(1, 4).toString()).toBe('PNG');
+        } else {
+          await glyph(page).press('Enter');
+          await expect(counter(page)).toHaveText(`Frame 2 of ${preset.count}`);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      });
+    }
+  });
+}
+
+for (const [width, stacked] of [[1024, false], [881, false], [880, true], [768, true]]) {
+  test.describe(`gallery layout at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+
+    test('alternates sides or stacks copy above a wide preview', async ({ page }) => {
+      const gallery = page.getByRole('region', { name: 'See what glyphs can do.' });
+      for (const [title, mockup, first] of [['Portfolio hero', 'Portfolio homepage example', false], ['GitHub README banner', 'GitHub README example', true]]) {
+        const section = gallery.getByRole('region', { name: title, exact: true });
+        const [copy, preview] = await Promise.all([
+          section.getByRole('heading', { name: title }).boundingBox(),
+          section.getByRole('group', { name: mockup, exact: true }).boundingBox(),
+        ]);
+        if (stacked) {
+          expect(copy.y).toBeLessThan(preview.y);
+          expect(preview.width).toBeGreaterThan(Math.min(width - 100, 560));
+          expect(copy.width).toBeCloseTo(preview.width, 0);
+        } else {
+          expect(preview.y).toBeLessThan(copy.y + copy.height);
+          expect(preview.x < copy.x).toBe(first);
+          expect(preview.width).toBeGreaterThan(copy.width);
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  });
+}
+
+for (const width of [1280, 320]) {
+  test(`gallery cancellation preserves frame and settings edits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const readmeButton = frameButton(page, 'Open in playground — GitHub README banner');
+    const modal = page.getByRole('dialog', { name: 'Replace sequence' });
+    const editorHeading = page.getByRole('heading', { name: 'Compose and preview live.' });
+    await frameButton(page, 'Frame 2: ATLAS').click();
+    await frameButton(page, 'Animation').click();
+    const loop = page.getByRole('switch', { name: 'Loop', exact: true });
+    await loop.uncheck(); // Settings-only edit still requires confirmation.
+    await readmeButton.click();
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', { name: 'Cancel' }).press('Enter');
+    await expect(readmeButton).toBeFocused();
+    await expect(loop).not.toBeChecked();
+    await expect(counter(page)).toHaveText('Frame 2 of 3');
+
+    const caption = page.getByRole('textbox', { name: 'Caption', exact: true });
+    await loop.check();
+    await caption.fill('CUSTOM ATLAS');
+    await readmeButton.click();
+    await modal.press('Escape');
+    await expect(readmeButton).toBeFocused();
+    await expect(caption).toHaveValue('CUSTOM ATLAS');
+    await expect(counter(page)).toHaveText('Frame 2 of 3');
+
+    await readmeButton.click();
+    await modal.getByRole('button', { name: 'Replace sequence', exact: true }).press('Enter');
+    await expect(editorHeading).toBeFocused();
+    await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('combobox', { name: 'Transition' })).toHaveValue('None');
+    await expect(loop).not.toBeChecked();
+    await frameButton(page, 'Undo').press('Enter');
+    await expect(caption).toHaveValue('CUSTOM ATLAS');
+    await expect(loop).toBeChecked();
+    await expect(counter(page)).toHaveText('Frame 2 of 3');
+    await frameButton(page, 'Redo').press('Enter');
+    await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toHaveAttribute('aria-pressed', 'true');
+    // Switching back to an animated starter restores default playback & transition settings.
+    await frameButton(page, 'Starter examples').click();
+    await page.getByRole('menuitemradio', { name: /Project switcher/ }).click();
+    await expect(frameButton(page, 'Frame 1: STUDIO')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('combobox', { name: 'Transition' })).toHaveValue('Shimmer');
+    await expect(loop).toBeChecked();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test('ordinary starter switches discard the gallery baseline and retain deliberate settings', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await frameButton(page, 'Open in playground — GitHub README banner').click();
+  await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toBeVisible();
+  await frameButton(page, 'Advanced').click();
+  const autoplay = page.getByRole('switch', { name: 'Autoplay', exact: true });
+  await autoplay.check();
+  await frameButton(page, 'Starter examples').click();
+  await page.getByRole('menuitemradio', { name: /Project switcher/ }).click();
+  await expect(frameButton(page, 'Frame 1: STUDIO')).toBeVisible();
+  await expect(autoplay).toBeChecked();
+  await autoplay.uncheck();
+  await frameButton(page, 'Starter examples').click();
+  await page.getByRole('menuitemradio', { name: /Portfolio headline/ }).click();
+  await expect(frameButton(page, 'Frame 1: DESIGNER')).toBeVisible();
+  await expect(autoplay).not.toBeChecked();
+  await frameButton(page, 'Animation').click();
+  await expect(page.getByRole('switch', { name: 'Loop', exact: true })).not.toBeChecked();
+  await expect(page.getByRole('combobox', { name: 'Transition', exact: true })).toHaveValue('None');
+});
+
+test('the mobile Portfolio example reserves its glyph area before hydration', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let release;
+  const deferred = new Promise(resolve => { release = resolve; });
+  await page.route('**/_next/static/**/*.js', async route => {
+    await deferred;
+    await route.continue();
+  });
+  const portfolio = page.getByRole('group', { name: 'Portfolio homepage example' });
+  try {
+    await page.goto('/', { waitUntil: 'commit' });
+    await portfolio.waitFor();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Portfolio homepage example"]')).containerType === 'inline-size');
+    await page.evaluate(() => Promise.all([...document.fonts].map(font => font.load())));
+    const motionNote = page.locator('#hero-motion-note');
+    await expect(motionNote).toHaveCount(1);
+    await expect(motionNote).toBeHidden();
+    expect(await motionNote.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(0);
+    await expect(page.getByRole('group', { name: 'Hero specimen controls' })).toHaveCount(0);
+    const before = await portfolio.boundingBox();
+    const editor = page.locator('#playground');
+    const editorBefore = await editor.boundingBox();
+    release();
+    await portfolio.getByRole('button', { name: 'TypeScript. Show next item' }).waitFor();
+    await page.getByRole('group', { name: 'Hero specimen controls' }).waitFor();
+    await expect(motionNote).toBeVisible();
+    expect(Math.abs((await portfolio.boundingBox()).height - before.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await editor.boundingBox()).y - editorBefore.y)).toBeLessThanOrEqual(1);
+  } finally {
+    release();
+  }
+});
+
+test('gallery portfolio cycles through the tech stack and opens the same frames', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const preview = page.getByRole('group', { name: 'Portfolio tech stack preview' });
+  await preview.scrollIntoViewIfNeeded();
+  const tech = preview.locator('.nanodes-glyph');
+  await expect(tech).toHaveAccessibleName('TypeScript. Show next item');
+  await expect(preview).toContainText('01 / 05');
+  await expect(tech).toHaveAccessibleName('JavaScript. Show next item', { timeout: 6500 });
+  await expect(preview).toContainText('02 / 05');
+  await expect(preview.getByRole('button')).toHaveCount(2);
+  const pauseTech = preview.getByRole('button', { name: 'Pause tech stack' });
+  await pauseTech.click();
+  await expect(preview.getByRole('button', { name: 'Play tech stack' })).toBeVisible();
+  await page.waitForTimeout(4000);
+  await expect(tech).toHaveAccessibleName('JavaScript. Show next item');
+  await preview.getByRole('button', { name: 'Play tech stack' }).click();
+  await expect(pauseTech).toBeVisible();
+  // Hover holds playback; moving away resumes.
+  await tech.hover();
+  await page.waitForTimeout(4000);
+  await expect(tech).toHaveAccessibleName('JavaScript. Show next item');
+  await page.mouse.move(0, 0);
+  await expect(tech).toHaveAccessibleName('React. Show next item', { timeout: 6500 });
+  await expect(preview).toContainText('03 / 05');
+  await tech.press('Enter');
+  await expect(tech).toHaveAccessibleName('Node.js. Show next item');
+  await expect(preview).toContainText('04 / 05');
+  await tech.press('Enter');
+  await expect(tech).toHaveAccessibleName('MongoDB. Show next item');
+  await expect(preview).toContainText('05 / 05');
+  await expect(tech).toHaveCSS('outline-style', 'none');
+  await frameButton(page, 'Open in playground — Portfolio hero').press('Enter');
+  await expect(counter(page)).toHaveText('Frame 1 of 5');
+  await expect(glyph(page)).toHaveAccessibleName('TypeScript. Next frame');
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await expect(counter(page)).toHaveText('Frame 2 of 5', { timeout: 6500 });
+});
+
+test.describe('gallery touch input', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 667 } });
+
+  test('Saturn asset failure preserves the current design and a tap can retry', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const card = frameButton(page, 'Open in playground — GitHub README banner');
+    await page.route('**/starters/saturn.png', route => route.fulfill({ status: 404 }));
+    await card.tap();
+    await expect(page.locator('.pg-export-notice')).toContainText('The README banner could not load.');
+    await expect(frameButton(page, 'Frame 1: STUDIO')).toHaveAttribute('aria-pressed', 'true');
+    await expect(frameButton(page, 'Copy code · 3 frames')).toBeEnabled();
+    await page.unroute('**/starters/saturn.png');
+    await card.tap();
+    await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Compose and preview live.' })).toBeFocused();
+  });
+});
+
 test('landing navigation, skip link and hero dock support keyboard and reduced motion', async ({ page, browserName }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await page.setViewportSize({ width: 601, height: 800 });
+  await expect(nav.getByRole('link', { name: 'Examples' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'How it works' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'npm' })).toBeVisible();
   await page.setViewportSize({ width: 600, height: 800 });
+  await expect(nav.getByRole('link', { name: 'Examples' })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'How it works' })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'npm' })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'Playground' })).toBeVisible();
@@ -40,13 +343,134 @@ test('landing navigation, skip link and hero dock support keyboard and reduced m
 
   const hero = page.getByRole('region', { name: 'Small glyphs. Big personality.' });
   const dock = hero.getByRole('group', { name: 'Hero specimen controls' });
+  await expect(hero.locator('.nanodes-branding')).toHaveCount(0);
   await expect(dock.getByRole('button', { name: 'Play specimen' })).toBeDisabled();
+  await expect(hero.locator('#hero-motion-note')).toContainText('Reduced motion is on');
   const first = hero.getByRole('button', { name: 'CREATE. Show next item' });
   const second = hero.getByRole('button', { name: 'EXPLORE. Show next item' });
   await first.press('Space');
   await expect(second).toBeVisible();
   await dock.getByRole('button', { name: 'Previous specimen' }).click();
   await expect(first).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(hero.locator('#hero-motion-note')).toBeHidden();
+  await expect(dock.getByRole('button', { name: 'Play specimen' })).toBeEnabled();
+});
+
+test('landing rhythm, interactive How it works lab, install tabs, and closing glyph work cleanly', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await captureCopy(page);
+
+  // Full-viewport stages with open vertical breathing gaps and no horizontal overflow.
+  const rhythm = await page.evaluate(() => {
+    const pick = sel => document.querySelector(sel)?.getBoundingClientRect();
+    const intro = pick('.intro-screen');
+    const bands = [...document.querySelectorAll('#examples > div')].map(el => el.getBoundingClientRect());
+    const pg = pick('#playground');
+    const how = pick('#how-it-works');
+    const closing = pick('.closing-screen');
+    return {
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      heights: [bands[0].height, bands[1].height, pg.height, how.height, closing.height].map(Math.round),
+      gaps: [
+        bands[0].top - intro.bottom,
+        bands[1].top - bands[0].bottom,
+        pg.top - bands[1].bottom,
+        how.top - pg.bottom,
+        closing.top - how.bottom,
+      ].map(Math.round),
+    };
+  });
+  expect(rhythm.overflow).toBe(0);
+  for (const h of rhythm.heights) expect(h).toBeGreaterThanOrEqual(898);
+  for (const g of rhythm.gaps) expect(g).toBeGreaterThanOrEqual(60);
+
+  // Both navbar and footer brands use real Nanodes mountDisplay instances (no autoplay).
+  await expect(page.locator('.brand .nanodes-display.nanodes-text')).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'kashif-rezwi.github.io' })).toHaveAttribute(
+    'href',
+    'https://kashif-rezwi.github.io/',
+  );
+
+  // Interactive How it works lab: transition pills morph live glyph and update hello.js + Copy.
+  const how = page.getByRole('region', { name: 'From content to motion.' });
+  const liveGlyph = how.locator('.nanodes-glyph');
+  await expect(liveGlyph).toHaveAccessibleName('Hello. Show next item');
+  const liveArtStyle = await how.locator('.nanodes-text-art').evaluate(el => {
+    const cs = getComputedStyle(el);
+    return { padding: cs.padding, fontSize: cs.fontSize, displayMarginTop: getComputedStyle(el.closest('.nanodes-text')).marginTop };
+  });
+  expect(liveArtStyle).toEqual({ padding: '0px', fontSize: '14px', displayMarginTop: '0px' });
+  const modes = how.getByRole('group', { name: 'Transition mode' });
+  await expect(modes).toHaveClass(/\bui-segments\b/);
+  await expect(modes).toHaveCSS('--selected', '0');
+  await modes.getByRole('button', { name: 'Dither', exact: true }).click();
+  await expect(modes.getByRole('button', { name: 'Dither', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(modes).toHaveCSS('--selected', '2');
+  expect(
+    await modes.evaluate(el => getComputedStyle(el, '::before').transitionProperty),
+  ).toContain('transform');
+  await expect(liveGlyph).toHaveAccessibleName('World. Show next item');
+  await expect(how.locator('pre[aria-label="JavaScript usage example"]')).toContainText("transition: 'dither'");
+  await how.getByRole('button', { name: 'Copy JavaScript usage example' }).click();
+  expect(await page.evaluate(() => window.copied)).toContain("transition: 'dither'");
+  await expect(how.locator('.copy-button')).toHaveAttribute('data-status', 'copied');
+  await modes.getByRole('button', { name: 'Scatter', exact: true }).click();
+  await expect(how.locator('.copy-button')).toHaveAttribute('data-status', 'idle');
+  await how.getByRole('button', { name: 'Copy JavaScript usage example' }).click();
+  expect(await page.evaluate(() => window.copied)).toContain("transition: 'scatter'");
+  const step1 = how.getByRole('button', { name: /Prepare your frames/ });
+  await step1.focus();
+  await expect(how.locator('.code-line-active')).toHaveCount(4);
+  await step1.click();
+  await expect(how.locator('.code-line-active')).toHaveCount(4);
+  await how.getByRole('button', { name: /Make it move/ }).click();
+  await expect(how.locator('.code-line-active')).toHaveCount(1);
+
+  // Install tabs switch package manager commands with the same sliding segmented indicator.
+  const closing = page.locator('.closing-screen');
+  const mgrs = closing.getByRole('group', { name: 'Package manager' });
+  await expect(mgrs).toHaveClass(/\bui-segments\b/);
+  await expect(mgrs).toHaveCSS('--selected', '0');
+  expect(
+    await mgrs.evaluate(el => getComputedStyle(el, '::before').transitionProperty),
+  ).toContain('transform');
+  await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('npm install nanodes');
+  await mgrs.getByRole('button', { name: 'pnpm', exact: true }).click();
+  await expect(mgrs).toHaveCSS('--selected', '1');
+  await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('pnpm add nanodes');
+  await mgrs.getByRole('button', { name: 'bun', exact: true }).click();
+  await expect(mgrs).toHaveCSS('--selected', '3');
+  await expect(closing.locator('pre[aria-label="Setup commands"]')).toContainText('bun add nanodes');
+
+  // CopyButton preserves fixed width across idle -> copied so adjacent tabs never shift.
+  const installCopy = closing.getByRole('button', { name: 'Copy Setup commands' });
+  const beforeCopy = await Promise.all([installCopy.boundingBox(), mgrs.boundingBox()]);
+  await installCopy.click();
+  await expect(closing.locator('.copy-button')).toHaveAttribute('data-status', 'copied');
+  const afterCopy = await Promise.all([closing.locator('.copy-button').boundingBox(), mgrs.boundingBox()]);
+  expect(Math.round(afterCopy[0].width)).toBe(Math.round(beforeCopy[0].width));
+  expect(Math.round(afterCopy[1].x)).toBe(Math.round(beforeCopy[1].x));
+  await mgrs.getByRole('button', { name: 'pnpm', exact: true }).click();
+  await expect(installCopy).toHaveAttribute('data-status', 'idle');
+  await installCopy.click();
+  expect(await page.evaluate(() => window.copied)).toBe('pnpm add nanodes');
+
+  // Closing glyph morphs on click / keyboard.
+  const signoff = closing.locator('.closing-glyph-host .nanodes-glyph');
+  await expect(signoff).toHaveAccessibleName('READY. Show next item');
+  await signoff.press('Enter');
+  await expect(signoff).toHaveAccessibleName('SHIP IT. Show next item');
+  await signoff.click();
+  await expect(signoff).toHaveAccessibleName('NANODES. Show next item');
+
+  // Capped height on tall monitors and released height on mobile.
+  await page.setViewportSize({ width: 1440, height: 1080 });
+  expect(await page.locator('#how-it-works').evaluate(el => Math.round(el.getBoundingClientRect().height))).toBeLessThanOrEqual(965);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
 test('hero and editor autoplay and continue on pointer leave after advancing a glyph', async ({ page }) => {
@@ -106,6 +530,40 @@ test('autoplay holds the selected frame while an inspector field has focus', asy
   await expect(counter(page)).toContainText('Frame 1 of 3');
   await page.clock.runFor(200);
   await expect(counter(page)).toContainText('Frame 2 of 3');
+});
+
+test('changing transition keeps playback running and Play resumes from the current frame', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.goto('/#playground');
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(glyph(page)).toBeInViewport();
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+
+  await frameButton(page, 'Animation').click();
+  const transition = page.getByRole('combobox', { name: 'Transition', exact: true });
+  await transition.click();
+  await page.getByRole('option', { name: 'Clustered dissolve', exact: true }).click();
+  await expect(transition).toHaveValue('Clustered dissolve');
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+
+  // Playback continues with the newly selected transition while focus remains on Transition.
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await expect(stage(page).locator('.nanodes-handoff')).toBeVisible();
+  await page.clock.runFor(400);
+
+  // Stopping on Frame 2 and clicking Play continues from Frame 2 -> Frame 3 without snapping to Frame 1.
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  await expect(frameButton(page, 'Play sequence')).toBeVisible();
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await frameButton(page, 'Play sequence').click();
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await expect(stage(page).locator('.nanodes-handoff')).toBeVisible();
 });
 
 test('one-shot playback finishes on a settled final frame while the glyph is hovered', async ({ page }) => {
@@ -169,6 +627,23 @@ test('sticky preview keeps keyboard focus visible and resets return focus', asyn
   await frameButton(page, 'Reset animation defaults').press('Enter');
   await expect(animation).toBeFocused();
   await expect(interval).toHaveValue('3400');
+
+  const panel = page.locator('.playground-layout');
+  await panel.evaluate(shell => {
+    window.scrollBy({ top: shell.getBoundingClientRect().bottom - 115, behavior: 'instant' });
+  });
+  await expect.poll(() => panel.evaluate(shell => {
+    const stage = shell.querySelector('.playground-main');
+    const { bottom, left, right } = shell.getBoundingClientRect();
+    const hitStage = x => stage.contains(document.elementFromPoint(x, bottom - 2));
+    return {
+      flush: Math.abs(stage.getBoundingClientRect().bottom - bottom) <= 1,
+      statusFits: stage.querySelector('.playground-status').getBoundingClientRect().bottom < stage.getBoundingClientRect().bottom,
+      center: hitStage((left + right) / 2),
+      leftCorner: hitStage(left + 2),
+      rightCorner: hitStage(right - 2),
+    };
+  })).toEqual({ flush: true, statusFits: true, center: true, leftCorner: false, rightCorner: false });
 });
 
 test('glyph input, transport and frame strip select the same editable frame', async ({ page }) => {
@@ -586,7 +1061,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
         };
       });
       expect(dimensions.right).toBeLessThanOrEqual(dimensions.width);
-      if (width <= 860) expect(dimensions.panel).toBe(dimensions.stage);
+      if (width <= 880) expect(dimensions.panel).toBe(dimensions.stage);
       else expect(dimensions.panel).toBeGreaterThan(dimensions.stage);
       expect(dimensions.dockInset).toBeGreaterThanOrEqual(8);
       expect(dimensions.modeFits).toBe(true);
@@ -777,6 +1252,249 @@ async function downloadPng(page, number) {
   return readFile(await download.path());
 }
 
+async function rasterFixture(page, type) {
+  const encoded = await page.evaluate(type => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 60;
+    canvas.height = 40;
+    const ctx = canvas.getContext('2d');
+    if (type === 'image/jpeg') {
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, 60, 40);
+    }
+    ctx.fillStyle = 'black';
+    ctx.fillRect(0, 0, 20, 40);
+    ctx.fillStyle = type === 'image/png' ? 'rgba(0, 0, 0, 0.5)' : '#888';
+    ctx.fillRect(20, 0, 20, 40);
+    return canvas.toDataURL(type).split(',')[1];
+  }, type);
+  return Buffer.from(encoded, 'base64');
+}
+
+const rasterInput = page => page.locator('input[aria-label="PNG or JPEG file"]');
+
+async function chooseRasterSource(page) {
+  await page.getByRole('radio', { name: 'Image', exact: true }).check();
+  await page.getByRole('radio', { name: 'PNG or JPEG', exact: true }).check();
+}
+
+test('PNG input fits the glyph grid and exports the current mixed sequence', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await captureCopy(page);
+  await chooseRasterSource(page);
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  await expect(copy).toBeDisabled();
+  const file = { name: 'source-example.png', mimeType: 'image/png', buffer: await rasterFixture(page, 'image/png') };
+  const chooser = page.waitForEvent('filechooser');
+  await frameButton(page, 'Choose image').press('Enter');
+  await (await chooser).setFiles(file);
+  await expect(page.getByText('source-example.png · 60 × 40')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  const rows = (await art(page).textContent()).split('\n');
+  expect(rows).toHaveLength(20);
+  expect(rows.every(row => row.length === 52)).toBe(true);
+  expect(rows[10]).toMatch(/█.*▒.* +$/);
+  expect(rows[10][46]).toBe(' ');
+
+  await page.getByRole('radio', { name: 'Light details', exact: true }).check();
+  await expect(page.getByText(/No visible glyphs/)).toBeVisible();
+  await expect(copy).toBeDisabled();
+  await frameButton(page, 'Undo').press('Enter');
+  await expect(copy).toBeEnabled();
+  await frameButton(page, 'Redo').press('Enter');
+  await expect(copy).toBeDisabled();
+  await frameButton(page, 'Undo').press('Enter');
+  await frameButton(page, 'Advanced').click();
+  await page.evaluate(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    window.canvasReads = 0;
+    HTMLCanvasElement.prototype.getContext = function (...args) {
+      const context = getContext.apply(this, args);
+      if (args[0] === '2d' && context) {
+        const getImageData = context.getImageData.bind(context);
+        context.getImageData = (...rect) => {
+          window.canvasReads++;
+          return getImageData(...rect);
+        };
+      }
+      return context;
+    };
+  });
+  await numeric(page, 'Grid width', 60);
+  await expect(copy).toBeEnabled();
+  const widthChangeReads = await page.evaluate(() => window.canvasReads);
+  expect(widthChangeReads).toBeGreaterThan(0);
+  const inkWidth = rows => Math.max(...rows.map(row => row.trim().length));
+  const beforeHeightEdit = inkWidth((await art(page).textContent()).split('\n'));
+  await numeric(page, 'Fixed height', 21);
+  await expect(copy).toBeEnabled();
+  expect(await page.evaluate(() => window.canvasReads)).toBe(widthChangeReads);
+  const sampled = await art(page).textContent();
+  expect(sampled.split('\n')).toHaveLength(21);
+  expect(sampled.split('\n').every(row => row.length === 60)).toBe(true);
+  expect(inkWidth(sampled.split('\n'))).toBeGreaterThan(beforeHeightEdit);
+  await page.getByRole('radio', { name: 'Auto', exact: true }).check();
+  await expect(copy).toBeEnabled();
+  const auto = await art(page).textContent();
+  expect(auto.split('\n').length).toBeGreaterThan(21);
+  await page.getByLabel('Frame color hex').fill('#ee5522');
+  const png = await downloadPng(page, 1);
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect(await counter(page).textContent()).toContain('Frame 1 of 3');
+  const pixels = await page.evaluate(async data => {
+    const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    const values = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    bitmap.close();
+    let orange = 0;
+    for (let i = 0; i < values.length; i += 4) {
+      if (values[i] >= 215 && values[i + 1] < 100 && values[i + 2] < 65) orange++;
+    }
+    return { orange, corner: Array.from(values.slice(0, 4)) };
+  }, png.toString('base64'));
+  expect(pixels.orange).toBeGreaterThan(1000);
+  expect(pixels.corner).toEqual([22, 27, 35, 255]);
+
+  const format = page.getByRole('combobox', { name: 'Code format' });
+  for (const label of ['JavaScript', 'React', 'Astro', 'Vue', 'Svelte']) {
+    await format.click();
+    await page.getByRole('option', { name: label, exact: true }).click();
+    await copy.press('Enter');
+    const code = await page.evaluate(() => window.copied);
+    const payload = JSON.parse(code.match(/const frames = (\[[\s\S]+?\n\]);/)[1]);
+    expect(payload).toHaveLength(3);
+    expect(payload[0]).toEqual({ ascii: auto, label: 'Raster image', color: '#ee5522' });
+    expect(payload[1].label).toBe('Orbit: ATLAS');
+    expect(payload[2].label).toBe('Blocks: TOOLKIT');
+    expect(code).not.toContain('source-example.png');
+    expect(code).not.toContain('prepareFrames');
+    expect(code).toContain('display.destroy()');
+    if (label === 'Astro') {
+      const serialize = code.match(/const design = ([\s\S]+?);\n---/)[1];
+      const attribute = new Function('settings', 'frames', 'return ' + serialize)({}, payload);
+      expect(attribute).toMatch(/^[\x20-\x7e]+$/);
+      expect(JSON.parse(attribute).frames).toEqual(payload);
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('JPEG orientation, failed replacements and obsolete imports preserve the accepted design', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await chooseRasterSource(page);
+  const jpeg = await rasterFixture(page, 'image/jpeg');
+  // EXIF orientation 6 rotates the 60 × 40 source clockwise.
+  const exif = Buffer.from('ffe1002245786966000049492a0008000000010012010300010000000600000000000000', 'hex');
+  const oriented = Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]);
+  await rasterInput(page).setInputFiles({ name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: oriented });
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  await expect(page.getByText('portrait.jpg · 40 × 60')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  const original = await art(page).textContent();
+  const rows = original.split('\n');
+  expect(rows[1]).toContain('█');
+  expect(rows.at(-2)).not.toContain('█');
+
+  for (const [buffer, message] of [
+    [Buffer.from('not an image'), /Choose a PNG or JPEG image/],
+    [Buffer.from('89504e470d0a1a0a0000000d494844520000300000003000080600000000000000', 'hex'), /16 megapixels/],
+    [oriented.subarray(0, 5), /incomplete or damaged/],
+  ]) {
+    await rasterInput(page).setInputFiles({ name: 'bad.jpg', mimeType: 'image/jpeg', buffer });
+    await expect(page.locator('#pg-raster-error')).toHaveText(message);
+    await expect(page.locator('#pg-raster-error')).toContainText('Kept the previous image.');
+    await expect(copy).toBeEnabled();
+    expect(await art(page).textContent()).toBe(original);
+  }
+
+  const transparent = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]);
+  await rasterInput(page).setInputFiles({ name: 'transparent.png', mimeType: 'image/png', buffer: Buffer.from(transparent, 'base64') });
+  await expect(page.locator('#pg-raster-error')).toHaveText('This image has no visible pixels. Kept the previous image.');
+  await expect(page.getByText('portrait.jpg · 40 × 60')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeEnabled();
+  expect(await art(page).textContent()).toBe(original);
+
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      if (this.name === 'slow.jpg') {
+        return new Promise(resolve => { window.finishRead = () => read.call(this).then(resolve); });
+      }
+      return read.call(this);
+    };
+  });
+  await rasterInput(page).setInputFiles({ name: 'slow.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+  await expect(page.getByText('Reading image…')).toBeVisible();
+  await expect(copy).toBeDisabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeDisabled();
+  await frameButton(page, 'Frame 2: ATLAS').click();
+  await page.evaluate(() => window.finishRead());
+  await frameButton(page, 'Frame 1: Raster image').click();
+  await expect(page.getByText('portrait.jpg · 40 × 60')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  expect(await art(page).textContent()).toBe(original);
+});
+
+test('the README banner starter samples Saturn and exports one static frame', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureCopy(page);
+  const starters = frameButton(page, 'Starter examples');
+  await starters.press('Enter');
+  await page.getByRole('menuitemradio', { name: /README banner/ }).press('Enter');
+  await expect(counter(page)).toHaveText('Frame 1 of 1');
+  await expect(glyph(page)).toHaveAccessibleName('Saturn with rings and stars');
+  await expect(glyph(page)).toHaveAttribute('role', 'img');
+  await expect(frameButton(page, 'Play sequence')).toBeDisabled();
+  await expect(page.getByText('saturn.png · 426 × 234')).toBeVisible();
+  const original = await art(page).textContent();
+  expect(original).toMatch(/[░▒▓]/);
+  expect(original).toContain('█');
+  const png = await downloadPng(page, 1);
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  const copy = frameButton(page, 'Copy code · 1 frame');
+  await copy.press('Enter');
+  const code = await page.evaluate(() => window.copied);
+  expect(JSON.parse(code.match(/const frames = (\[[\s\S]+?\n\]);/)[1])).toEqual([
+    { ascii: original, label: 'Saturn with rings and stars', color: '#a9c8ff' },
+  ]);
+  const response = await page.request.get('/starters/saturn.png');
+  await rasterInput(page).setInputFiles({ name: 'same-saturn.png', mimeType: 'image/png', buffer: await response.body() });
+  await expect(page.getByText('same-saturn.png · 426 × 234')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  expect(await art(page).textContent()).toBe(original);
+  expect((await downloadPng(page, 1)).equals(png)).toBe(true);
+  await rasterInput(page).setInputFiles({ name: 'different.png', mimeType: 'image/png', buffer: await rasterFixture(page, 'image/png') });
+  await expect(page.getByText('different.png · 60 × 40')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  expect(await art(page).textContent()).not.toBe(original);
+  await expect(frameButton(page, 'Reset frame defaults')).toBeVisible();
+  await frameButton(page, 'Reset frame defaults').press('Enter');
+  await expect(page.getByText('saturn.png · 426 × 234', { exact: true })).toBeVisible();
+  await expect(copy).toBeEnabled();
+  expect((await downloadPng(page, 1)).equals(png)).toBe(true);
+  await copy.press('Enter');
+  expect(await page.evaluate(() => window.copied)).toBe(code);
+  await frameButton(page, 'Undo').press('Enter');
+  await expect(page.getByText('different.png · 60 × 40')).toBeVisible();
+  await frameButton(page, 'Redo').press('Enter');
+  await expect(page.getByText('saturn.png · 426 × 234', { exact: true })).toBeVisible();
+  await frameButton(page, 'Advanced').press('Enter');
+  await numeric(page, 'Fixed height', 3);
+  await numeric(page, 'Grid width', 8);
+  await expect(copy).toBeEnabled();
+  const compact = (await art(page).textContent()).split('\n');
+  expect(compact).toHaveLength(3);
+  expect(compact.every(row => row.length === 8)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('Animation offers three dissolves and carries the selected transition into exports', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await captureCopy(page);
@@ -908,6 +1626,57 @@ test('Copy code exports the selected framework with the current sequence', async
   }
 });
 
+test('Astro scene and raster exports can share a page in either registration order', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureCopy(page);
+  await page.getByRole('combobox', { name: 'Code format' }).click();
+  await page.getByRole('option', { name: 'Astro', exact: true }).click();
+  await frameButton(page, 'Copy code · 3 frames').click();
+  const scene = await page.evaluate(() => window.copied);
+  await frameButton(page, 'Open in playground — GitHub README banner').click();
+  await frameButton(page, 'Copy code · 1 frame').click();
+  const raster = await page.evaluate(() => window.copied);
+
+  for (const snippets of [[scene, raster], [raster, scene]]) {
+    const mounted = await page.evaluate(snippets => {
+      const iframe = document.createElement('iframe');
+      document.body.append(iframe);
+      const { customElements, HTMLElement, document: doc } = iframe.contentWindow;
+      const hosts = [];
+      try {
+        for (const snippet of snippets) {
+          const frontmatter = snippet.split('---')[1];
+          const design = new Function(frontmatter + '\nreturn design;')();
+          const tag = snippet.match(/<(nanodes-[\w-]+) data-design=/)[1];
+          const host = doc.createElement(tag);
+          host.dataset.design = design;
+          doc.body.append(host);
+          hosts.push(host);
+        }
+        for (const snippet of snippets) {
+          const register = snippet.slice(snippet.indexOf('if (!customElements.get('), snippet.indexOf('</script>'));
+          const mount = (host, settings, input) => {
+            const prepared = snippet.split('---')[1].includes('const frames =');
+            if (!Array.isArray(input) || !input.every(frame => prepared ? 'ascii' in frame : 'nodes' in frame)) {
+              throw new Error('Incorrect Astro design input');
+            }
+            host.textContent = prepared ? 'raster' : 'scene';
+            return () => { host.textContent = ''; };
+          };
+          new Function('customElements', 'HTMLElement', 'mountDesign', register)(customElements, HTMLElement, mount);
+        }
+        const result = hosts.map(host => host.textContent);
+        hosts.forEach(host => host.remove());
+        return { result, cleaned: hosts.every(host => !host.textContent) };
+      } finally {
+        iframe.remove();
+      }
+    }, snippets);
+    expect(mounted.result.sort()).toEqual(['raster', 'scene']);
+    expect(mounted.cleaned).toBe(true);
+  }
+});
+
 test('a pending clipboard write confirms only the design and format it copied', async ({ page }) => {
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
@@ -949,6 +1718,36 @@ test('a pending clipboard write confirms only the design and format it copied', 
   await frameButton(page, 'Animation').click();
   await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
   expect(await icon.innerHTML()).toBe(defaultIcon);
+});
+
+test('superseded clipboard writes cannot overwrite a newer copy result', async ({ page }) => {
+  await page.evaluate(() => {
+    window.pendingWrites = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => new Promise((resolve, reject) => window.pendingWrites.push({ resolve, reject })),
+    } });
+  });
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  const format = page.getByRole('combobox', { name: 'Code format' });
+  const notice = page.locator('.pg-export-notice');
+  await copy.click();
+  await format.click();
+  await page.getByRole('option', { name: 'React', exact: true }).click();
+  await copy.click();
+  await page.evaluate(() => window.pendingWrites[1].resolve());
+  await expect(notice).toHaveText('React copied for all 3 frames.');
+  await expect(copy.locator('.pg-copy-icon')).toHaveAttribute('data-icon', 'check');
+  await page.evaluate(() => window.pendingWrites[0].resolve());
+  await expect(notice).toHaveText('React copied for all 3 frames.');
+  await expect(copy.locator('.pg-copy-icon')).toHaveAttribute('data-icon', 'check');
+
+  await copy.click();
+  await copy.click();
+  await page.evaluate(() => window.pendingWrites[3].resolve());
+  await expect(copy.locator('.pg-copy-icon')).toHaveAttribute('data-icon', 'check');
+  await page.evaluate(() => window.pendingWrites[2].reject(new Error('Older copy failed')));
+  await expect(notice).toHaveText('React copied for all 3 frames.');
+  await expect(copy.locator('.pg-copy-icon')).toHaveAttribute('data-icon', 'check');
 });
 
 test('the canvas PNG action explains the selection on hover and focus', async ({ page, browserName }) => {

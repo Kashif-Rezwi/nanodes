@@ -18,7 +18,9 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   const host = useRef<HTMLDivElement>(null);
   const settingsPanel = useRef<HTMLDivElement>(null);
   const mounted = useRef<Mounted | null>(null);
-  const cache = useRef<PreviewCache>({ columns: 0, items: new WeakMap(), accepted: new Map() });
+  const cache = useRef<PreviewCache>({
+    columns: 0, rows: "auto", items: new WeakMap(), rasterItems: new WeakMap(), accepted: new Map(),
+  });
   const [validation, setValidation] = useState<Validation | null>(null);
   const [shownId, setShownId] = useState<string | null>(null);
   const [playback, setPlayback] = useState<Playback>("idle");
@@ -206,7 +208,10 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
 
   function play() {
     if (!canPlay) return;
-    if (playback !== "paused") { present(drafts[0].id, "none"); select(drafts[0].id); }
+    if (playback === "finished" || !nextId) {
+      present(drafts[0].id, settings.transition);
+      select(drafts[0].id);
+    }
     setPlayback("playing");
   }
   const finishing = playback === "playing" && canPlay && !settings.loop && selectedIndex === drafts.length - 1;
@@ -229,23 +234,32 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   useEffect(() => {
     if (playback !== "playing" || !canPlay || !nextId || hidden || offscreen || hovered) return;
     const panel = settingsPanel.current;
+    const holdsPlayback = (target: EventTarget | null) =>
+      Boolean(panel && target instanceof HTMLElement && panel.contains(target) && target.id !== "pg-transition");
     let timer: number | undefined;
-    const stopTimer = () => window.clearTimeout(timer);
+    const stopTimer = () => {
+      window.clearTimeout(timer);
+      timer = undefined;
+    };
     const startTimer = () => {
       stopTimer();
       timer = window.setTimeout(() => {
-        if (!panel?.contains(document.activeElement)) step();
+        if (!holdsPlayback(document.activeElement)) step();
       }, settings.interval);
     };
-    function leaveSettings(event: FocusEvent) {
-      if (!(event.relatedTarget instanceof Node && panel?.contains(event.relatedTarget))) startTimer();
+    function enterSettings(event: FocusEvent) {
+      if (holdsPlayback(event.target)) stopTimer();
+      else if (timer === undefined) startTimer();
     }
-    panel?.addEventListener("focusin", stopTimer);
+    function leaveSettings(event: FocusEvent) {
+      if (!holdsPlayback(event.relatedTarget) && timer === undefined) startTimer();
+    }
+    panel?.addEventListener("focusin", enterSettings);
     panel?.addEventListener("focusout", leaveSettings);
-    if (!panel?.contains(document.activeElement)) startTimer();
+    if (!holdsPlayback(document.activeElement)) startTimer();
     return () => {
       stopTimer();
-      panel?.removeEventListener("focusin", stopTimer);
+      panel?.removeEventListener("focusin", enterSettings);
       panel?.removeEventListener("focusout", leaveSettings);
     };
   }, [playback, canPlay, nextId, selectedId, settings.interval, hidden, offscreen, hovered]);

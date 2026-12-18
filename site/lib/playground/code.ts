@@ -1,5 +1,5 @@
 import type { Artwork } from "../playground";
-import type { EditorState } from "./types";
+import { usesRaster, type EditorState } from "./types";
 
 export const codeFormats = [
   { value: "javascript", label: "JavaScript" },
@@ -15,13 +15,8 @@ function literal(value: unknown) {
   return JSON.stringify(value, null, 2).replaceAll("<", "\\u003c");
 }
 
-const imports = `// Install a Nanodes build with the loop option.
-import { prepareFrames, mountDisplay } from "nanodes";
-import "nanodes/styles.css";`;
-
-const mount = `function mountDesign(host, settings, scenes) {
-  // Keep intentional blank text lines and gaps. Trim only outer SVG padding.
-  const { columns, rows, variant, duration, interval, transition, branding, autoplay, loop, advanceOnClick } = settings;
+const prepare = `  // Keep intentional blank text lines and gaps. Trim only outer SVG padding.
+  const { columns, rows } = settings;
   const layouts = scenes.map(({ gap, ...scene }) => {
     const [frame] = prepareFrames([scene], { columns, gap });
     const lines = frame.ascii.split("\\n");
@@ -41,8 +36,13 @@ const mount = `function mountDesign(host, settings, scenes) {
     const ascii = (blank + "\\n").repeat(Math.floor(pad / 2))
       + lines.join("\\n") + ("\\n" + blank).repeat(Math.ceil(pad / 2));
     return { ...frame, ascii };
-  });
+  });`;
 
+function mountDesignSource(prepared: boolean) {
+  const input = prepared ? "frames" : "scenes";
+  return `function mountDesign(host, settings, ${input}) {
+  const { variant, duration, interval, transition, branding, autoplay, loop, advanceOnClick } = settings;
+${prepared ? "" : prepare + "\n"}
   const display = mountDisplay(host, frames, {
     variant, duration, interval, transition, branding, autoplay, loop, advanceOnClick
   });
@@ -59,18 +59,26 @@ const mount = `function mountDesign(host, settings, scenes) {
   }
   return () => display.destroy();
 }`;
+}
 
 export function embedCode({ drafts, settings }: EditorState, art: readonly Artwork[], format: CodeFormat = "javascript") {
-  const scenes = drafts.map(({ color, nodes, nodeGap }, index) => ({
-    label: art[index].frame.label,
-    color,
-    gap: nodeGap,
-    nodes: nodes.map(node => node.type === "svg"
-      ? { type: node.type, path: node.path, scale: node.scale }
-      : { type: node.type, text: node.text, align: node.align, wrap: node.wrap,
-          letterSpacing: node.letterSpacing ?? 1, lineGap: node.lineGap ?? 1, unsupported: "error" }),
-  }));
-  const data = `const settings = ${literal(settings)};\nconst scenes = ${literal(scenes)};`;
+  const prepared = drafts.some(usesRaster);
+  const input = prepared ? "frames" : "scenes";
+  const content = prepared ? art.map(({ frame }, index) => ({ ...frame, color: drafts[index].color })) :
+    drafts.map(({ color, nodes, nodeGap }, index) => ({
+      label: art[index].frame.label,
+      color,
+      gap: nodeGap,
+      nodes: nodes.map(node => node.type === "svg"
+        ? { type: node.type, path: node.path, scale: node.scale }
+        : { type: node.type, text: node.text, align: node.align, wrap: node.wrap,
+            letterSpacing: node.letterSpacing ?? 1, lineGap: node.lineGap ?? 1, unsupported: "error" }),
+    }));
+  const imports = `// Install a Nanodes build with the loop option.
+import { ${prepared ? "" : "prepareFrames, "}mountDisplay } from "nanodes";
+import "nanodes/styles.css";`;
+  const mount = mountDesignSource(prepared);
+  const data = `const settings = ${literal(settings)};\nconst ${input} = ${literal(content)};`;
   const script = `${imports}\n\n${data}\n\n${mount}`;
 
   switch (format) {
@@ -81,28 +89,34 @@ ${script}
 
 export default function NanodesDesign() {
   const host = useRef(null);
-  useEffect(() => mountDesign(host.current, settings, scenes), []);
+  useEffect(() => mountDesign(host.current, settings, ${input}), []);
   return <div ref={host} />;
 }`;
-    case "astro": return `---
+    case "astro": {
+      // Each element owns a different input contract. Separate names also let both designs share a page.
+      const tag = prepared ? "nanodes-raster-design" : "nanodes-scene-design";
+      return `---
 ${data}
+// Keep glyph rows intact when serializing through an HTML attribute.
+const design = JSON.stringify({ settings, ${input} }).replace(/[^\\x20-\\x7e]/g,
+  char => "\\\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
 ---
 
-<nanodes-design data-design={JSON.stringify({ settings, scenes })} style="display: block" />
+<${tag} data-design={design} style="display: block" />
 
 <script>
 ${imports}
 
 ${mount}
 
-if (!customElements.get("nanodes-design")) {
-  customElements.define("nanodes-design", class extends HTMLElement {
+if (!customElements.get("${tag}")) {
+  customElements.define("${tag}", class extends HTMLElement {
     cleanup;
 
     connectedCallback() {
       if (this.cleanup || !this.dataset.design) return;
-      const { settings, scenes } = JSON.parse(this.dataset.design);
-      this.cleanup = mountDesign(this, settings, scenes);
+      const { settings, ${input} } = JSON.parse(this.dataset.design);
+      this.cleanup = mountDesign(this, settings, ${input});
     }
 
     disconnectedCallback() {
@@ -112,13 +126,14 @@ if (!customElements.get("nanodes-design")) {
   });
 }
 </script>`;
+    }
     case "vue": return `<script setup>
 import { ref, onMounted, onUnmounted } from "vue";
 ${script}
 
 const host = ref(null);
 let cleanup;
-onMounted(() => { cleanup = mountDesign(host.value, settings, scenes); });
+onMounted(() => { cleanup = mountDesign(host.value, settings, ${input}); });
 onUnmounted(() => cleanup?.());
 </script>
 
@@ -128,7 +143,7 @@ import { onMount } from "svelte";
 ${script}
 
 let host;
-onMount(() => mountDesign(host, settings, scenes));
+onMount(() => mountDesign(host, settings, ${input}));
 </script>
 
 <div bind:this={host}></div>`;
@@ -137,6 +152,6 @@ onMount(() => mountDesign(host, settings, scenes));
 ${script}
 
 // Call destroy() when removing the display.
-export const destroy = mountDesign(document.getElementById("nanodes"), settings, scenes);`;
+export const destroy = mountDesign(document.getElementById("nanodes"), settings, ${input});`;
   }
 }

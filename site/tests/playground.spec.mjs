@@ -209,6 +209,61 @@ for (const width of [1280, 320]) {
   });
 }
 
+test('ordinary starter switches discard the gallery baseline and retain deliberate settings', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await frameButton(page, 'Open in playground — GitHub README banner').click();
+  await expect(frameButton(page, 'Frame 1: Saturn with rings and stars')).toBeVisible();
+  await frameButton(page, 'Advanced').click();
+  const autoplay = page.getByRole('switch', { name: 'Autoplay', exact: true });
+  await autoplay.check();
+  await frameButton(page, 'Starter examples').click();
+  await page.getByRole('menuitemradio', { name: /Project switcher/ }).click();
+  await expect(frameButton(page, 'Frame 1: STUDIO')).toBeVisible();
+  await expect(autoplay).toBeChecked();
+  await autoplay.uncheck();
+  await frameButton(page, 'Starter examples').click();
+  await page.getByRole('menuitemradio', { name: /Portfolio headline/ }).click();
+  await expect(frameButton(page, 'Frame 1: DESIGNER')).toBeVisible();
+  await expect(autoplay).not.toBeChecked();
+  await frameButton(page, 'Animation').click();
+  await expect(page.getByRole('switch', { name: 'Loop', exact: true })).not.toBeChecked();
+  await expect(page.getByRole('combobox', { name: 'Transition', exact: true })).toHaveValue('None');
+});
+
+test('the mobile Portfolio example reserves its glyph area before hydration', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let release;
+  const deferred = new Promise(resolve => { release = resolve; });
+  await page.route('**/_next/static/**/*.js', async route => {
+    await deferred;
+    await route.continue();
+  });
+  const portfolio = page.getByRole('group', { name: 'Portfolio homepage example' });
+  try {
+    await page.goto('/', { waitUntil: 'commit' });
+    await portfolio.waitFor();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Portfolio homepage example"]')).containerType === 'inline-size');
+    await page.evaluate(() => Promise.all([...document.fonts].map(font => font.load())));
+    const motionNote = page.locator('#hero-motion-note');
+    await expect(motionNote).toHaveCount(1);
+    await expect(motionNote).toBeHidden();
+    expect(await motionNote.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(0);
+    await expect(page.getByRole('group', { name: 'Hero specimen controls' })).toHaveCount(0);
+    const before = await portfolio.boundingBox();
+    const editor = page.locator('#playground');
+    const editorBefore = await editor.boundingBox();
+    release();
+    await portfolio.getByRole('button', { name: 'TypeScript. Show next item' }).waitFor();
+    await page.getByRole('group', { name: 'Hero specimen controls' }).waitFor();
+    await expect(motionNote).toBeVisible();
+    expect(Math.abs((await portfolio.boundingBox()).height - before.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await editor.boundingBox()).y - editorBefore.y)).toBeLessThanOrEqual(1);
+  } finally {
+    release();
+  }
+});
+
 test('gallery portfolio cycles through the tech stack and opens the same frames', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const preview = page.getByRole('group', { name: 'Portfolio tech stack preview' });
@@ -297,6 +352,9 @@ test('landing navigation, skip link and hero dock support keyboard and reduced m
   await expect(second).toBeVisible();
   await dock.getByRole('button', { name: 'Previous specimen' }).click();
   await expect(first).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(hero.locator('#hero-motion-note')).toBeHidden();
+  await expect(dock.getByRole('button', { name: 'Play specimen' })).toBeEnabled();
 });
 
 test('landing rhythm, interactive How it works lab, install tabs, and closing glyph work cleanly', async ({ page }) => {
@@ -358,6 +416,11 @@ test('landing rhythm, interactive How it works lab, install tabs, and closing gl
   await expect(how.locator('pre[aria-label="JavaScript usage example"]')).toContainText("transition: 'dither'");
   await how.getByRole('button', { name: 'Copy JavaScript usage example' }).click();
   expect(await page.evaluate(() => window.copied)).toContain("transition: 'dither'");
+  await expect(how.locator('.copy-button')).toHaveAttribute('data-status', 'copied');
+  await modes.getByRole('button', { name: 'Scatter', exact: true }).click();
+  await expect(how.locator('.copy-button')).toHaveAttribute('data-status', 'idle');
+  await how.getByRole('button', { name: 'Copy JavaScript usage example' }).click();
+  expect(await page.evaluate(() => window.copied)).toContain("transition: 'scatter'");
   const step1 = how.getByRole('button', { name: /Prepare your frames/ });
   await step1.focus();
   await expect(how.locator('.code-line-active')).toHaveCount(4);
@@ -390,6 +453,10 @@ test('landing rhythm, interactive How it works lab, install tabs, and closing gl
   const afterCopy = await Promise.all([closing.locator('.copy-button').boundingBox(), mgrs.boundingBox()]);
   expect(Math.round(afterCopy[0].width)).toBe(Math.round(beforeCopy[0].width));
   expect(Math.round(afterCopy[1].x)).toBe(Math.round(beforeCopy[1].x));
+  await mgrs.getByRole('button', { name: 'pnpm', exact: true }).click();
+  await expect(installCopy).toHaveAttribute('data-status', 'idle');
+  await installCopy.click();
+  expect(await page.evaluate(() => window.copied)).toBe('pnpm add nanodes');
 
   // Closing glyph morphs on click / keyboard.
   const signoff = closing.locator('.closing-glyph-host .nanodes-glyph');
@@ -1559,6 +1626,57 @@ test('Copy code exports the selected framework with the current sequence', async
   }
 });
 
+test('Astro scene and raster exports can share a page in either registration order', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureCopy(page);
+  await page.getByRole('combobox', { name: 'Code format' }).click();
+  await page.getByRole('option', { name: 'Astro', exact: true }).click();
+  await frameButton(page, 'Copy code · 3 frames').click();
+  const scene = await page.evaluate(() => window.copied);
+  await frameButton(page, 'Open in playground — GitHub README banner').click();
+  await frameButton(page, 'Copy code · 1 frame').click();
+  const raster = await page.evaluate(() => window.copied);
+
+  for (const snippets of [[scene, raster], [raster, scene]]) {
+    const mounted = await page.evaluate(snippets => {
+      const iframe = document.createElement('iframe');
+      document.body.append(iframe);
+      const { customElements, HTMLElement, document: doc } = iframe.contentWindow;
+      const hosts = [];
+      try {
+        for (const snippet of snippets) {
+          const frontmatter = snippet.split('---')[1];
+          const design = new Function(frontmatter + '\nreturn design;')();
+          const tag = snippet.match(/<(nanodes-[\w-]+) data-design=/)[1];
+          const host = doc.createElement(tag);
+          host.dataset.design = design;
+          doc.body.append(host);
+          hosts.push(host);
+        }
+        for (const snippet of snippets) {
+          const register = snippet.slice(snippet.indexOf('if (!customElements.get('), snippet.indexOf('</script>'));
+          const mount = (host, settings, input) => {
+            const prepared = snippet.split('---')[1].includes('const frames =');
+            if (!Array.isArray(input) || !input.every(frame => prepared ? 'ascii' in frame : 'nodes' in frame)) {
+              throw new Error('Incorrect Astro design input');
+            }
+            host.textContent = prepared ? 'raster' : 'scene';
+            return () => { host.textContent = ''; };
+          };
+          new Function('customElements', 'HTMLElement', 'mountDesign', register)(customElements, HTMLElement, mount);
+        }
+        const result = hosts.map(host => host.textContent);
+        hosts.forEach(host => host.remove());
+        return { result, cleaned: hosts.every(host => !host.textContent) };
+      } finally {
+        iframe.remove();
+      }
+    }, snippets);
+    expect(mounted.result.sort()).toEqual(['raster', 'scene']);
+    expect(mounted.cleaned).toBe(true);
+  }
+});
+
 test('a pending clipboard write confirms only the design and format it copied', async ({ page }) => {
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
@@ -1600,6 +1718,36 @@ test('a pending clipboard write confirms only the design and format it copied', 
   await frameButton(page, 'Animation').click();
   await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
   expect(await icon.innerHTML()).toBe(defaultIcon);
+});
+
+test('superseded clipboard writes cannot overwrite a newer copy result', async ({ page }) => {
+  await page.evaluate(() => {
+    window.pendingWrites = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => new Promise((resolve, reject) => window.pendingWrites.push({ resolve, reject })),
+    } });
+  });
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  const format = page.getByRole('combobox', { name: 'Code format' });
+  const notice = page.locator('.pg-export-notice');
+  await copy.click();
+  await format.click();
+  await page.getByRole('option', { name: 'React', exact: true }).click();
+  await copy.click();
+  await page.evaluate(() => window.pendingWrites[1].resolve());
+  await expect(notice).toHaveText('React copied for all 3 frames.');
+  await expect(copy.locator('.pg-copy-icon')).toHaveAttribute('data-icon', 'check');
+  await page.evaluate(() => window.pendingWrites[0].resolve());
+  await expect(notice).toHaveText('React copied for all 3 frames.');
+  await expect(copy.locator('.pg-copy-icon')).toHaveAttribute('data-icon', 'check');
+
+  await copy.click();
+  await copy.click();
+  await page.evaluate(() => window.pendingWrites[3].resolve());
+  await expect(copy.locator('.pg-copy-icon')).toHaveAttribute('data-icon', 'check');
+  await page.evaluate(() => window.pendingWrites[2].reject(new Error('Older copy failed')));
+  await expect(notice).toHaveText('React copied for all 3 frames.');
+  await expect(copy.locator('.pg-copy-icon')).toHaveAttribute('data-icon', 'check');
 });
 
 test('the canvas PNG action explains the selection on hover and focus', async ({ page, browserName }) => {

@@ -7,7 +7,7 @@ const root = resolve(site ? 'site/out' : '.');
 const index = site ? '/index.html' : '/tests/generation.html';
 const fixture = resolve(root, '.' + index);
 const libraryOutput = resolve(root, 'dist') + sep;
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 createServer(async (request, response) => {
   let pathname;
   try {

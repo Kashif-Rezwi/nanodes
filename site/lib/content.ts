@@ -3,7 +3,7 @@ import { homepage, description } from "../../package.json";
 export const siteUrl = process.env.SITE_URL || homepage;
 export { description };
 export const repository = "https://github.com/Kashif-Rezwi/nanodes";
-export const docs = `${repository}#readme`;
+export const docs = `${repository}/blob/main/README.md`;
 export const packageUrl = "https://www.npmjs.com/package/nanodes";
 
 export const markPath = "M4 4h6v12h-6zM10 10h6v6h-6zM22 4h6v12h-6zM4 16h6v12h-6zM16 16h6v6h-6zM22 16h6v12h-6z";

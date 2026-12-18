@@ -57,6 +57,7 @@ function PortfolioPreview({ settings }: { settings: GalleryExample["settings"] }
             href="https://kashif-rezwi.github.io/"
             target="_blank"
             rel="noopener noreferrer"
+            aria-description="Opens in a new tab"
           >
             kashif-rezwi.github.io
           </a>

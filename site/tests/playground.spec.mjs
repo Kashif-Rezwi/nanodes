@@ -19,6 +19,36 @@ test.beforeEach(async ({ page }) => {
   await expect(glyph(page)).toHaveAccessibleName('Spark: STUDIO. Next frame');
 });
 
+test('external links open new tabs and internal links stay on the page', async ({ page, context }) => {
+  await context.route('https://**/*', route => route.fulfill({ body: 'External destination' }));
+  const links = page.locator('a[href^="https://"]');
+  expect(await links.count()).toBeGreaterThan(0);
+  const originalUrl = page.url();
+
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /\bnoopener\b/);
+    await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/);
+    await expect(link).toHaveAttribute('aria-description', 'Opens in a new tab');
+    const href = await link.getAttribute('href');
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      link.evaluate(anchor => anchor.click()),
+    ]);
+    await expect(popup).toHaveURL(href);
+    expect(await popup.evaluate(() => window.opener)).toBeNull();
+    await popup.close();
+    await expect(page).toHaveURL(originalUrl);
+  }
+
+  for (const link of await page.locator('a[href^="#"]').all()) {
+    await expect(link).not.toHaveAttribute('target', '_blank');
+  }
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Playground' }).click();
+  await expect(page).toHaveURL(/#playground$/);
+  expect(context.pages()).toHaveLength(1);
+});
+
 const galleryCases = [
   { title: 'Portfolio hero', mockup: 'Portfolio homepage example', context: 'Kashif Rezwi',
     frame: 'TYPESCRIPT', count: 5, autoplay: true, loop: true, transition: 'shimmer' },

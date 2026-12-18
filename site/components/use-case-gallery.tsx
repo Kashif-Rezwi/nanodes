@@ -49,7 +49,7 @@ export function UseCaseGallery({ onOpen }: { onOpen: (example: GalleryExample) =
 
 function PortfolioPreview({ settings }: { settings: GalleryExample["settings"] }) {
   return (
-    <div className={`${styles.specimen} ${styles.portfolio}`} role="group" aria-label="Portfolio homepage example">
+    <div className={styles.specimen} role="group" aria-label="Portfolio homepage example">
       <div className={`glyph-dot-surface ${styles.portfolioCanvas}`}>
         <div className={styles.portfolioHeader}>
           <a
@@ -91,7 +91,7 @@ function PortfolioPreview({ settings }: { settings: GalleryExample["settings"] }
 
 function ReadmePreview() {
   return (
-    <div className={`${styles.specimen} ${styles.readme}`} role="group" aria-label="GitHub README example">
+    <div className={styles.specimen} role="group" aria-label="GitHub README example">
       <div className={styles.repoHeader}>
         <span className={styles.repoPath}>
           <RepoIcon />

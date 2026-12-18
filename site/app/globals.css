@@ -845,12 +845,13 @@
   }
 
   .glyph-host {
+    --glyph-image-min-height: 280px;
     width: 100%;
     min-width: 0;
   }
 
   .glyph-host .nanodes-image {
-    min-height: 280px;
+    min-height: var(--glyph-image-min-height);
     padding: 10px 0;
     width: 100%;
   }
@@ -876,9 +877,18 @@
 
   .glyph-hero .glyph-surface {
     isolation: isolate;
+    container-type: inline-size;
     width: 100%;
     min-height: 405px;
     padding: 20px 28px 8px;
+  }
+
+  .glyph-hero .glyph-host {
+    /* Reserve the 38 × 17 preset grid using the library's cell metrics. */
+    min-block-size: max(
+      var(--glyph-image-min-height),
+      calc(17 * 1.05 * min(var(--nanodes-font-size), 100cqi / (38 * 0.62)) + 20px)
+    );
   }
 
   .glyph-dot-surface {
@@ -903,22 +913,47 @@
   }
 
   .hero-specimen-controls {
+    --hero-dock-height: 42px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
-    min-block-size: 42px;
+    min-block-size: var(--hero-dock-height);
   }
 
   .hero-motion-note {
+    display: none;
     font: var(--text-2xs) / 1.4 var(--font-mono);
     color: var(--color-text-muted);
     text-align: center;
   }
 
+  .hero-motion-note:not([data-ready]) {
+    visibility: hidden;
+  }
+
   .hero-dock {
-    min-height: 42px;
+    min-height: var(--hero-dock-height);
     box-shadow: var(--shadow-popover);
+  }
+
+  @media (pointer: coarse) {
+    .hero-specimen-controls {
+      --hero-dock-height: calc(var(--control-xs) + 14px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-specimen-controls {
+      display: grid;
+      grid-template-rows: minmax(var(--hero-dock-height), auto) auto;
+      justify-items: center;
+    }
+
+    .hero-motion-note {
+      display: block;
+      grid-row: 2;
+    }
   }
 
   .preview-error {
@@ -1239,8 +1274,8 @@
       padding-inline: 18px;
     }
 
-    .glyph-host .nanodes-image {
-      min-height: 260px;
+    .glyph-host {
+      --glyph-image-min-height: 260px;
     }
 
     .how-steps {

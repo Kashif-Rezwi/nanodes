@@ -92,22 +92,25 @@ export default function NanodesDesign() {
   useEffect(() => mountDesign(host.current, settings, ${input}), []);
   return <div ref={host} />;
 }`;
-    case "astro": return `---
+    case "astro": {
+      // Each element owns a different input contract. Separate names also let both designs share a page.
+      const tag = prepared ? "nanodes-raster-design" : "nanodes-scene-design";
+      return `---
 ${data}
 // Keep glyph rows intact when serializing through an HTML attribute.
 const design = JSON.stringify({ settings, ${input} }).replace(/[^\\x20-\\x7e]/g,
   char => "\\\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
 ---
 
-<nanodes-design data-design={design} style="display: block" />
+<${tag} data-design={design} style="display: block" />
 
 <script>
 ${imports}
 
 ${mount}
 
-if (!customElements.get("nanodes-design")) {
-  customElements.define("nanodes-design", class extends HTMLElement {
+if (!customElements.get("${tag}")) {
+  customElements.define("${tag}", class extends HTMLElement {
     cleanup;
 
     connectedCallback() {
@@ -123,6 +126,7 @@ if (!customElements.get("nanodes-design")) {
   });
 }
 </script>`;
+    }
     case "vue": return `<script setup>
 import { ref, onMounted, onUnmounted } from "vue";
 ${script}

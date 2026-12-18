@@ -191,7 +191,7 @@ export function Playground() {
       if (gallery) nextFocus.current = "playground-title";
       commitEdit({
         ...state, drafts: frames, selectedId: frames[0].id, activeId: id, settings,
-        galleryBaseline: gallery ? settings : resetGalleryBaseline ? undefined : state.galleryBaseline,
+        galleryBaseline: gallery ? settings : undefined,
       }, "remount");
       if (frames.length > 1 && settings.autoplay) preview.autoplay(true);
       if (id === "saturn") setExpanded(current => ({ ...current, frame: true }));

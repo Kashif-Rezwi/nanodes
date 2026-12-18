@@ -181,10 +181,12 @@
   }
 
   .stackHost {
+    --stack-aspect: 4 / 3;
     flex: 1;
     display: grid;
     align-items: center;
     min-width: 0;
+    min-block-size: calc(100cqi / (var(--stack-aspect)));
     --nanodes-font-size: 40px;
     --nanodes-branding-inset: 10px;
     --pg-focus-inset: 2px;
@@ -194,7 +196,7 @@
     contain: layout;
     min-height: 0;
     width: 100%;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: var(--stack-aspect);
     padding: var(--space-3) 6%;
   }
 
@@ -235,6 +237,12 @@
 
   .stackToggle {
     color: var(--color-text-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stackToggle {
+      display: none;
+    }
   }
 
   .stackCounter {
@@ -469,8 +477,8 @@
       display: none;
     }
 
-    .stackHost :global(.nanodes-image) {
-      aspect-ratio: 3 / 2;
+    .stackHost {
+      --stack-aspect: 3 / 2;
     }
 
     .stackProgress {
@@ -488,10 +496,6 @@
     .compactHide {
       display: none;
     }
-
-    .readmeBody {
-      padding-block-start: var(--space-4);
-    }
   }
 
   @media (pointer: coarse) {
@@ -502,10 +506,6 @@
   }
 
   @media (max-width: 880px) {
-    .gallery {
-      gap: var(--section-gap);
-    }
-
     .stageBand {
       min-block-size: 0;
       padding-block: clamp(56px, 10vw, 88px);

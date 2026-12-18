@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "@mantine/core";
 import { Button, Icon, IconButton, SelectField } from "@/components/ui";
 import type { Artwork } from "@/lib/playground";
@@ -18,6 +18,7 @@ type CopiedDesign = Pick<EditorState, "drafts" | "settings"> & { format: CodeFor
 export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
   const [copied, setCopied] = useState<CopiedDesign | null>(null);
   const [format, setFormat] = useState<CodeFormat>(codeFormats[0]);
+  const request = useRef(0);
   const { drafts, settings } = state;
   const isCurrentCopy = art && copied?.format === format && copied.drafts === drafts && copied.settings === settings;
   const count = drafts.length;
@@ -30,14 +31,19 @@ export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
     return () => window.clearTimeout(timer);
   }, [copied]);
 
+  useEffect(() => () => { request.current++; }, []);
+
   async function copyCode() {
     if (!art) return;
+    const id = ++request.current;
     setCopied(null);
     try {
       await navigator.clipboard.writeText(embedCode(state, art, format.value));
+      if (request.current !== id) return;
       setCopied({ format, drafts, settings });
       onNotice(`${format.label} copied for ${count === 1 ? frames : `all ${frames}`}.`);
     } catch {
+      if (request.current !== id) return;
       onNotice(`Copy failed for ${format.label}. Allow clipboard access and try again.`);
     }
   }

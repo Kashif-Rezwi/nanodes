@@ -11,24 +11,27 @@ export function CopyButton({
   value: string;
   label: string;
 }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  const [result, setResult] = useState<{ value: string; status: "copied" | "error" } | null>(null);
+  const status = result?.value === value ? result.status : "idle";
+  const request = useRef(0);
+
+  useEffect(() => {
+    if (!result) return;
+    const timer = window.setTimeout(() => setResult(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+
+  useEffect(() => () => { request.current++; }, []);
 
   async function copy() {
-    if (timer.current) clearTimeout(timer.current);
+    const id = ++request.current;
+    setResult(null);
     try {
       await navigator.clipboard.writeText(value);
-      setStatus("copied");
+      if (request.current === id) setResult({ value, status: "copied" });
     } catch {
-      setStatus("error");
+      if (request.current === id) setResult({ value, status: "error" });
     }
-    timer.current = setTimeout(() => setStatus("idle"), 2400);
   }
 
   const announcement =

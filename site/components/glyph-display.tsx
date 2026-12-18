@@ -237,8 +237,8 @@ export function GlyphDisplay() {
             <DockReadout>{readout}</DockReadout>
           </Dock>
         )}
-        {ready && !error && reduced && (
-          <p id="hero-motion-note" className="hero-motion-note">
+        {!error && (
+          <p id="hero-motion-note" className="hero-motion-note" data-ready={ready || undefined}>
             Reduced motion is on — use Previous or Next to step.
           </p>
         )}

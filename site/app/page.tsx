@@ -18,11 +18,14 @@ export default function Home() {
             <a href="#examples" data-nav-secondary>Examples</a>
             <a href="#playground">Playground</a>
             <a href="#how-it-works" data-nav-secondary>How it works</a>
-            <a href={packageUrl} data-nav-secondary>npm</a>
-            <a href={repository}>GitHub</a>
+            <a href={packageUrl} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab" data-nav-secondary>npm</a>
+            <a href={repository} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">GitHub</a>
           </nav>
           <Button
             href={docs}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-description="Opens in a new tab"
             variant="secondary"
             size="md"
             className="nav-docs"
@@ -52,7 +55,7 @@ export default function Home() {
                 <Button href="#playground" variant="primary" size="lg">
                   Try the playground <Icon name="arrow-right" />
                 </Button>
-                <a className="text-link" href={docs}>
+                <a className="text-link" href={docs} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">
                   Read the docs <Icon name="arrow-right" />
                 </a>
               </div>
@@ -102,10 +105,10 @@ export default function Home() {
                 Install Nanodes, add your content, and create your first display.
               </p>
               <div className="hero-actions">
-                <Button href={docs} variant="primary" size="lg">
+                <Button href={docs} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab" variant="primary" size="lg">
                   Read the docs <Icon name="arrow-right" />
                 </Button>
-                <a className="text-link" href={repository}>
+                <a className="text-link" href={repository} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">
                   View source <Icon name="arrow-right" />
                 </a>
               </div>
@@ -114,7 +117,7 @@ export default function Home() {
               <InstallBlock />
               <p className="example-note">
                 Works with React, Vue, Svelte, and Astro.{" "}
-                <a className="text-link" href={repository + "/blob/main/docs/integrations.md"}>
+                <a className="text-link" href={repository + "/blob/main/docs/integrations.md"} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">
                   Framework recipes <Icon name="arrow-right" />
                 </a>
               </p>
@@ -124,13 +127,13 @@ export default function Home() {
         <div className="site-footer container">
           <Brand />
           <p className="creator">
-            Built by <a href="https://github.com/Kashif-Rezwi">Kashif Rezwi</a>
+            Built by <a href="https://github.com/Kashif-Rezwi" target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">Kashif Rezwi</a>
           </p>
           <nav className="footer-links" aria-label="Footer navigation">
-            <a href={docs}>Docs</a>
-            <a href={packageUrl}>npm</a>
-            <a href={repository}>GitHub</a>
-            <a href={`${repository}/blob/main/LICENSE`}>MIT License</a>
+            <a href={docs} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">Docs</a>
+            <a href={packageUrl} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">npm</a>
+            <a href={repository} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">GitHub</a>
+            <a href={`${repository}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">MIT License</a>
           </nav>
         </div>
       </footer>

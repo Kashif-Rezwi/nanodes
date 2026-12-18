@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { mountDisplay, prepareFrames, type DisplayController, type DisplayOptions } from "nanodes";
 import { CodeBlock } from "./code-block";
 import { Icon, MetaLabel } from "./ui";
-import { example, repository } from "@/lib/content";
+import { docs, example } from "@/lib/content";
 import styles from "./how-it-works.module.css";
 
 type DemoTransition = Exclude<NonNullable<DisplayOptions["transition"]>, "none">;
@@ -108,7 +108,7 @@ export function HowItWorks() {
             </MetaLabel>
             <h2 id="how-title">From content to motion.</h2>
           </div>
-          <a className="text-link" href={`${repository}#prepare-content`}>
+          <a className="text-link" href={`${docs}#prepare-content`} target="_blank" rel="noopener noreferrer" aria-description="Opens in a new tab">
             Explore the API <Icon name="arrow-right" />
           </a>
         </div>

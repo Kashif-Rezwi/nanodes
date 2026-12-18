@@ -25,7 +25,7 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 
 ## Export the design
 
-3. [x] **[Copy code](copy-code.md)** — Generate an embeddable JavaScript example for the full validated sequence, with the npm and stylesheet imports, host markup, settings, and lifecycle cleanup. Link to the existing framework recipes. **Done when** the copied code reproduces the preview in a fresh npm consumer.
+3. [x] **[Copy code](copy-code.md)** — Generate embeddable JavaScript, React, Astro, Vue, and Svelte examples for the full validated sequence, with the npm and stylesheet imports, host markup, settings, and lifecycle cleanup. Link to the existing framework recipes. **Done when** the copied code reproduces the preview in a fresh npm consumer.
 
 Preset links and generated README snippets were retired during export review.
 

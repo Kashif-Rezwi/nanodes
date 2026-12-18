@@ -12,7 +12,7 @@ Font selection, separate glow colors, badge theme/hover styling, pause-policy to
 
 ## Controls and placement
 
-The right panel has four sections named **Frame**, **Animation**, **Appearance**, and **Advanced**, each showing a concise visual scope label (`01 / 03`, `Sequence`, `Grid + frame`) and a one-click section reset when modified. Only Frame opens initially. Advanced groups sequence-wide grid/display settings ahead of per-frame overrides. The preview sits on the left, with the transport dock inside the canvas. Expanded settings scroll within the panel above `860 px`; at `≤ 860 px` the inspector stacks beneath a compact sticky preview stage (falling back to static flow on short viewports).
+The right panel has four sections named **Frame**, **Animation**, **Appearance**, and **Advanced**, each showing a concise visual scope label (`01 / 03`, `Sequence`, `Grid + frame`) and a one-click section reset when modified. Only Frame opens initially. Advanced groups sequence-wide grid/display settings ahead of per-frame overrides. The preview sits on the left, with the transport dock inside the canvas. Expanded settings scroll within the panel above 880 px. At widths up to 880 px the inspector stacks beneath a compact sticky preview stage, falling back to static flow at heights up to 520 px.
 
 ### Frame
 
@@ -75,7 +75,7 @@ Keep package defaults distinct from the editor's starting design. The [public ty
 
 ## Implementation
 
-1. Keep the sequence strip above the stage, with transport docked inside its lower edge and the inspector alongside. At `≤ 860 px` the inspector stacks below a compact sticky preview stage (falling back to static flow on short viewports).
+1. Keep the sequence strip above the stage, with transport docked inside its lower edge and the inspector alongside. At widths up to 880 px the inspector stacks below a compact sticky preview stage, falling back to static flow at heights up to 520 px.
 2. Use [root design tokens](../../site/app/tokens.css), [shared UI primitives](../../site/components/ui/), and [editor controls](../../site/components/playground/primitives/) for geometry, keyboard behavior, readouts and focus treatments.
 3. Keep document history pure and [display lifecycle](../../site/components/playground/useNanodesDisplay.ts) in the browser. Record the update strategy with each edit so undo and redo use the same update path.
 4. Add an inspector setting by binding a descriptor in the [control registry](../../site/lib/playground/controlRegistry.ts). The renderer groups core controls by section and displays every visible advanced descriptor in the Advanced section. Preparation and mount edits share an 80 ms debounce. Appearance variables and controller updates take effect immediately.

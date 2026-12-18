@@ -48,6 +48,8 @@ The work belongs in `site/` and uses existing browser and Nanodes APIs. Gallery,
 
 On Node 24.14.1, `npm run verify` and all 87 built playground tests passed again across Chromium, Firefox, and WebKit. Reset reproduced the original Saturn PNG byte for byte and the same copied code, and undo and redo switched between the replacement and original. A fully transparent PNG left the previous JPEG and both export actions available. A height-only edit resampled raster without any SVG canvas reads. All five actual clipboard formats compiled and played the mixed sequence in the temporary consumers.
 
+The final review fixes were verified again through the 141-test cross-browser site suite and all five temporary consumers. A Chromium boundary check rejected a file above 10 MiB while retaining Saturn. Images measuring 4,000 × 4,000, 1 × 8,192, and 8,192 × 1 all produced rectangular 512 × 512 glyph grids and numbered PNG downloads capped at 2,048 px on the longer axis.
+
 ## Risks and rollback
 
 Dense photos can lose detail at small grid sizes. Use the starter and a photographic fixture to tune the density ramp and document the effect of grid size. Compare orientation and PNG fidelity across engines before shipping. The upload source and starter can be withdrawn together through site changes while retaining the shared PNG renderer and package API.

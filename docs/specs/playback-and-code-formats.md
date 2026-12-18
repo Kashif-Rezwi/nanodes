@@ -39,4 +39,10 @@ Node 24.14.1 passed `npm run verify` and the final `npm test` rerun. The two foc
 - The editor finishes a one-shot sequence after the final transition and dwell interval, even if the pointer stays over the glyph. Hover still holds automatic advances between frames.
 - Copy feedback uses the design and format captured when the write begins. The checkmark appears for matching drafts, settings, and format. Selecting a different preview frame leaves that sequence confirmation visible.
 
+The two Astro export forms register different custom element names so a page can contain both editable scenes and prepared raster sequences without sharing an incompatible registration. Each retains its own mount and disconnect lifecycle. Clipboard feedback ignores superseded requests, and the landing-page copy buttons only confirm the current source value.
+
 Node 24.14.1 passed `npm run verify`. The built playground suite passed all 78 tests across Chromium, Firefox, and WebKit. The regression tests hold the pointer over the last glyph with a transition longer than the dwell and defer clipboard completion across design and format changes. They also cover copying the updated design, changing only the selected frame, and changing a sequence setting.
+
+### Final review follow-up
+
+On Node 24.14.1, `npm run verify` passed (six Node tests, 11 library browser tests, package dry run, and production site build). All 141 built-site browser tests passed across Chromium, Firefox, and WebKit. New coverage checks landing copy confirmation when the displayed code changes, out-of-order clipboard success and failure, and Astro scene/raster registration in both orders. Actual clipboard examples compiled and ran in JavaScript, React, Astro, Vue, and Svelte for editable scenes and mixed raster sequences. A real Astro build containing both component types rendered and cleaned up both instances in either page order.

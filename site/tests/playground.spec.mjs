@@ -535,11 +535,37 @@ test('hero and editor autoplay and continue on pointer leave after advancing a g
   await expect(counter(page)).toContainText('Frame 1 of 3');
 });
 
+test('hover holds a replacement display and leaving its host resumes playback', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await frameButton(page, 'Animation').click();
+  await glyph(page).hover();
+  await expect(page.locator('.playground-status')).toContainText('Paused while inspecting preview.');
+
+  // Change a mount setting with the keyboard while the pointer stays over the old glyph.
+  await stage(page).evaluate(element => { element.dataset.mountMarker = 'original'; });
+  const duration = page.getByRole('slider', { name: 'Animation duration', exact: true });
+  await duration.focus();
+  await duration.press('ArrowRight');
+  await page.clock.runFor(100);
+  await expect(stage(page)).not.toHaveAttribute('data-mount-marker', 'original');
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await expect(page.locator('.playground-status')).toContainText('Paused while inspecting preview.');
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+});
+
 test('autoplay holds the selected frame while an inspector field has focus', async ({ page }) => {
   const now = Date.now();
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 1000);
-  await page.goto('/#playground');
+  // Recreate the editor's timers under the paused clock, even when the URL hash is unchanged.
+  await page.reload();
   await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(glyph(page)).toBeInViewport();
 
@@ -562,11 +588,52 @@ test('autoplay holds the selected frame while an inspector field has focus', asy
   await expect(counter(page)).toContainText('Frame 2 of 3');
 });
 
+test('frame and advanced reset actions retain their selected frame until activated', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const caption = page.getByRole('textbox', { name: 'Caption', exact: true });
+  await caption.fill('EDITED');
+  await page.clock.runFor(100);
+  const resetFrame = frameButton(page, 'Reset frame defaults');
+  await resetFrame.focus();
+  await page.clock.runFor(6900);
+  await expect(resetFrame).toBeFocused();
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await resetFrame.press('Enter');
+  await page.clock.runFor(100);
+  await expect(caption).toHaveValue('STUDIO');
+  await expect(frameButton(page, 'Frame')).toBeFocused();
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+
+  // The Advanced reset affects both global grid settings and the current frame.
+  await frameButton(page, 'Advanced').click();
+  await numeric(page, 'Grid width', 60);
+  const label = page.getByRole('textbox', { name: 'Accessible label', exact: true });
+  await label.fill('SECOND FRAME');
+  await page.clock.runFor(100);
+  const resetAdvanced = frameButton(page, 'Reset advanced defaults');
+  await resetAdvanced.focus();
+  await page.clock.runFor(6900);
+  await expect(resetAdvanced).toBeFocused();
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await resetAdvanced.press('Enter');
+  await page.clock.runFor(100);
+  await expect(label).toHaveValue('');
+  await expect(page.getByRole('slider', { name: 'Grid width' })).toHaveValue('52');
+  await expect(frameButton(page, 'Advanced')).toBeFocused();
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+});
+
 test('changing transition keeps playback running and Play resumes from the current frame', async ({ page }) => {
   const now = Date.now();
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 1000);
-  await page.goto('/#playground');
+  await page.reload();
   await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(glyph(page)).toBeInViewport();
   await expect(frameButton(page, 'Pause')).toBeVisible();
@@ -596,11 +663,263 @@ test('changing transition keeps playback running and Play resumes from the curre
   await expect(stage(page).locator('.nanodes-handoff')).toBeVisible();
 });
 
+test('sequence inspector controls preserve playback, including remounts and manual Pause', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(glyph(page)).toBeInViewport();
+  await captureCopy(page);
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  const control = name => page.getByRole('switch', { name, exact: true });
+  const group = name => page.getByRole('radiogroup', { name, exact: true });
+  let interval = 3400;
+
+  async function continues(change) {
+    await change();
+    await page.clock.runFor(100);
+    await expect(copy).toBeEnabled();
+    await expect(frameButton(page, 'Pause')).toBeVisible();
+    const before = await counter(page).innerText();
+    await page.clock.runFor(interval + 20);
+    await expect(counter(page)).not.toHaveText(before);
+  }
+
+  await frameButton(page, 'Animation').click();
+  await numeric(page, 'Frame interval', 700);
+  interval = 700;
+  await continues(() => numeric(page, 'Animation duration', 120));
+  await continues(() => control('Click glyph to advance').uncheck());
+  await expect(glyph(page)).toHaveAttribute('role', 'img');
+  await frameButton(page, 'Appearance').click();
+  await continues(() => numeric(page, 'Glyph size', 22));
+  await continues(() => numeric(page, 'Glow radius', 4));
+  await continues(() => group('Display style').getByRole('radio', { name: 'Text', exact: true }).check());
+  await expect(stage(page)).toHaveClass(/nanodes-text/);
+  await frameButton(page, 'Advanced').click();
+  await continues(() => numeric(page, 'Grid width', 60));
+  await continues(() => group('Grid height').getByRole('radio', { name: 'Auto', exact: true }).check());
+  await continues(() => group('Grid height').getByRole('radio', { name: 'Fixed', exact: true }).check());
+  await continues(() => numeric(page, 'Fixed height', 24));
+  await continues(() => control('Branding badge').uncheck());
+  await expect(stage(page).getByRole('link')).toHaveCount(0);
+
+  // A copied design keeps current settings, while the selection can advance.
+  await copy.click();
+  const copied = await page.evaluate(() => window.copied);
+  expect(copied).toContain('"interval": 700');
+  expect(copied).toContain('"duration": 120');
+  expect(copied).toContain('"variant": "text"');
+  expect(copied).toContain('"branding": false');
+  expect(copied).toContain('"advanceOnClick": false');
+  expect(copied).toContain('"columns": 60');
+  expect(copied).toContain('"rows": 24');
+  expect(copied).toContain('"glyphSize": 22');
+  expect(copied).toContain('"glowRadius": 4');
+
+  await frameButton(page, 'Pause').click();
+  const paused = await counter(page).innerText();
+  await numeric(page, 'Glyph size', 24);
+  await numeric(page, 'Animation duration', 160);
+  await page.clock.runFor(2000);
+  await expect(counter(page)).toHaveText(paused);
+  await expect(frameButton(page, 'Resume')).toBeVisible();
+  await frameButton(page, 'Resume').click();
+  await page.clock.runFor(720);
+  await expect(counter(page)).not.toHaveText(paused);
+
+  await control('Autoplay').uncheck();
+  await expect(frameButton(page, 'Play sequence')).toBeVisible();
+  const stopped = await counter(page).innerText();
+  await page.clock.runFor(1400);
+  await expect(counter(page)).toHaveText(stopped);
+  await control('Autoplay').check();
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await page.clock.runFor(720);
+  await expect(counter(page)).not.toHaveText(stopped);
+
+  await control('Loop').uncheck();
+  await page.clock.runFor(2400);
+  await expect(frameButton(page, 'Replay')).toBeVisible();
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await control('Loop').check();
+  await expect(frameButton(page, 'Replay')).toBeVisible();
+});
+
+test('playback status distinguishes focused frame holds from requested autoplay', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const status = page.locator('.playground-status');
+  const currentTab = frameButton(page, 'Frame 1: STUDIO');
+  await page.clock.runFor(100);
+  await expect(status).toContainText('Playing sequence.');
+  await page.getByRole('textbox', { name: 'Caption', exact: true }).focus();
+  await page.clock.runFor(100);
+  await expect(status).toContainText('Paused while editing frame.');
+  await expect(status).not.toContainText('Playing sequence.');
+  await expect(currentTab).toHaveAccessibleDescription(/Playback held/);
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await frameButton(page, 'Animation').click();
+  await page.clock.runFor(100);
+  await expect(status).toContainText('Playing sequence.');
+  await expect(status).not.toContainText('Paused while editing frame.');
+  await expect(currentTab).toHaveAccessibleDescription(/Playing/);
+  await frameButton(page, 'Pause').click();
+  await expect(status).toContainText('Sequence paused.');
+  await expect(currentTab).not.toHaveAccessibleDescription(/Playing|Playback held/);
+});
+
+test('frame edits hold selection until focus leaves, and validation gates playback and exports', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(glyph(page)).toBeInViewport();
+  await captureCopy(page);
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  const caption = page.getByRole('textbox', { name: 'Caption', exact: true });
+  await caption.fill('EDITED');
+  await page.clock.runFor(6900);
+  await expect(caption).toBeFocused();
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await expect(glyph(page)).toHaveAccessibleName('Spark: EDITED. Next frame');
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await page.getByRole('button', { name: 'Mint', exact: true }).click();
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await expect(art(page)).toHaveCSS('color', 'rgb(167, 222, 202)');
+
+  await caption.fill('@');
+  await page.clock.runFor(100);
+  await expect(caption).toHaveAttribute('aria-invalid', 'true');
+  await expect(copy).toBeDisabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeDisabled();
+  await frameButton(page, 'Animation').focus();
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await caption.fill('EDITED');
+  await page.clock.runFor(100);
+  await expect(copy).toBeEnabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeEnabled();
+  await copy.click();
+  expect(await page.evaluate(() => window.copied)).toContain('EDITED');
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await frameButton(page, 'Pause').click();
+  await page.getByRole('textbox', { name: 'Caption', exact: true }).fill('PAUSED');
+  await copy.focus();
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await expect(frameButton(page, 'Resume')).toBeVisible();
+});
+
+test('autoplay queues replay at an invalid final frame and manual Pause cancels the request', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await frameButton(page, 'Animation').click();
+  await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
+  await frameButton(page, 'Advanced').click();
+  const autoplay = page.getByRole('switch', { name: 'Autoplay', exact: true });
+  const caption = page.getByRole('textbox', { name: 'Caption', exact: true });
+  await autoplay.uncheck();
+  await frameButton(page, 'Frame 3: TOOLKIT').click();
+  await caption.fill('@');
+  await page.clock.runFor(100);
+  await expect(caption).toHaveAttribute('aria-invalid', 'true');
+  await autoplay.check();
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await caption.fill('TOOLKIT');
+  await page.clock.runFor(6900);
+  await expect(caption).toBeFocused();
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await frameButton(page, 'Animation').focus();
+  await page.clock.runFor(100);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+
+  await autoplay.uncheck();
+  await frameButton(page, 'Frame 3: TOOLKIT').click();
+  await caption.fill('@');
+  await page.clock.runFor(100);
+  await autoplay.check();
+  await frameButton(page, 'Pause').click();
+  await caption.fill('TOOLKIT');
+  await frameButton(page, 'Animation').focus();
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await expect(frameButton(page, 'Resume')).toBeVisible();
+  await frameButton(page, 'Resume').click();
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+});
+
+test('valid one-shot replay waits for hover to clear and manual Pause cancels the request', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await frameButton(page, 'Animation').click();
+  await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
+  await frameButton(page, 'Advanced').click();
+  const autoplay = page.getByRole('switch', { name: 'Autoplay', exact: true });
+  await autoplay.uncheck();
+  await frameButton(page, 'Frame 3: TOOLKIT').click();
+  await autoplay.scrollIntoViewIfNeeded();
+  await glyph(page).hover();
+  await autoplay.press('Space');
+  await expect(autoplay).toBeChecked();
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await expect(page.locator('.playground-status')).toContainText('Paused while inspecting preview.');
+
+  await captureCopy(page);
+  await frameButton(page, 'Copy code · 3 frames').press('Enter');
+  const code = await page.evaluate(() => window.copied);
+  expect(code).toMatch(/Spark: STUDIO[\s\S]+Orbit: ATLAS[\s\S]+Blocks: TOOLKIT/);
+  expect(code).toContain('"autoplay": true');
+  expect(code).toContain('"loop": false');
+  expect(await glyph(page).evaluate(element => element.matches(':hover'))).toBe(true);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(100);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await page.clock.runFor(7000);
+  await expect(frameButton(page, 'Replay')).toBeVisible();
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+
+  await glyph(page).hover();
+  await frameButton(page, 'Replay').press('Enter');
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await frameButton(page, 'Pause').press('Enter');
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 3 of 3');
+  await expect(frameButton(page, 'Resume')).toBeVisible();
+  await frameButton(page, 'Resume').click();
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+});
+
 test('one-shot playback finishes on a settled final frame while the glyph is hovered', async ({ page }) => {
   const now = Date.now();
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 1000);
-  await page.goto('/#playground');
+  await page.reload();
   await frameButton(page, 'Animation').click();
   await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
   await numeric(page, 'Frame interval', 500);
@@ -621,6 +940,8 @@ test('one-shot playback finishes on a settled final frame while the glyph is hov
   expect(await art(page).textContent()).toBe(finalArt);
   expect(await glyph(page).evaluate(element => element.matches(':hover'))).toBe(true);
   await frameButton(page, 'Replay').click();
+  // Pointer leave and replay can be processed in the same turn. Release any queued replay.
+  await page.clock.runFor(100);
   await expect(counter(page)).toContainText('Frame 1 of 3');
 });
 
@@ -829,6 +1150,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
     await frameButton(page, 'Animation').click();
     await page.getByRole('switch', { name: 'Loop', exact: true }).uncheck();
     await frameButton(page, 'Animation').click();
+    await frameButton(page, 'Frame 1: STUDIO').click();
     const tabKey = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
     const previewGlyph = glyph(page);
     const explore = stage(page).getByRole('link', { name: 'Explore Nanodes' });
@@ -927,6 +1249,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
   });
 
   test('malformed paths, unsupported text and grid overflow are isolated and recoverable', async ({ page }) => {
+    await frameButton(page, 'Frame 1: STUDIO').click();
     await page.getByRole('combobox', { name: 'SVG preset' }).click();
     await page.getByRole('option', { name: 'Custom path' }).click();
     const path = page.getByLabel('SVG path', { exact: true });
@@ -1018,6 +1341,7 @@ test('frame tabs share the Mode icons and reveal removal without shifting the tr
     const showStage = () => editor.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await showStage();
     await expect(glyph(page)).toBeInViewport();
+    await frameButton(page, 'Frame 1: STUDIO').click();
     await frameButton(page, 'Play sequence').click();
     await page.mouse.move(0, 0);
     const surfaceBefore = await page.locator('.playground-main .glyph-surface').boundingBox();
@@ -1307,6 +1631,115 @@ async function chooseRasterSource(page) {
   await page.getByRole('radio', { name: 'Image', exact: true }).check();
   await page.getByRole('radio', { name: 'PNG or JPEG', exact: true }).check();
 }
+
+test('pending raster input holds autoplay and manual Pause survives decoding', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(glyph(page)).toBeInViewport();
+  await chooseRasterSource(page);
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  const file = { name: 'deferred.png', mimeType: 'image/png', buffer: await rasterFixture(page, 'image/png') };
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      if (this.name === 'deferred.png') {
+        return new Promise(resolve => { window.finishRead = () => read.call(this).then(resolve); });
+      }
+      return read.call(this);
+    };
+  });
+  await rasterInput(page).setInputFiles(file);
+  await expect(page.getByText('Reading image…')).toBeVisible();
+  await frameButton(page, 'Animation').focus();
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await expect(copy).toBeDisabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeDisabled();
+  await expect(frameButton(page, 'Pause')).toBeVisible();
+  await page.evaluate(() => window.finishRead());
+  await expect(page.getByText('deferred.png · 60 × 40')).toBeVisible();
+  await page.clock.runFor(100);
+  await expect(copy).toBeEnabled();
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+
+  await frameButton(page, 'Frame 1: Raster image').click();
+  await frameButton(page, 'Play sequence').click();
+  await rasterInput(page).setInputFiles(file);
+  await expect(page.getByText('Reading image…')).toBeVisible();
+  await frameButton(page, 'Pause').click();
+  await page.evaluate(() => window.finishRead());
+  await expect(page.getByText('deferred.png · 60 × 40')).toBeVisible();
+  await page.clock.runFor(6900);
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await expect(frameButton(page, 'Resume')).toBeVisible();
+  await expect(copy).toBeEnabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeEnabled();
+});
+
+test('raster replacement survives sequence settings and joins the latest editor history', async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.reload();
+  await page.locator('.playground').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await chooseRasterSource(page);
+  await captureCopy(page);
+  const copy = frameButton(page, 'Copy code · 3 frames');
+  await rasterInput(page).setInputFiles({ name: 'original.png', mimeType: 'image/png', buffer: await rasterFixture(page, 'image/png') });
+  await expect(page.getByText('original.png · 60 × 40')).toBeVisible();
+  await page.clock.runFor(100);
+  await expect(copy).toBeEnabled();
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      if (this.name === 'replacement.jpg') {
+        return new Promise(resolve => { window.finishRead = () => read.call(this).then(resolve); });
+      }
+      return read.call(this);
+    };
+  });
+  await rasterInput(page).setInputFiles({ name: 'replacement.jpg', mimeType: 'image/jpeg', buffer: await rasterFixture(page, 'image/jpeg') });
+  await expect(page.getByText('Reading image…')).toBeVisible();
+  await frameButton(page, 'Appearance').click();
+  await numeric(page, 'Glow radius', 4);
+  await frameButton(page, 'Advanced').click();
+  await numeric(page, 'Grid width', 60);
+  await page.clock.runFor(6900);
+  await expect(page.getByText('Reading image…')).toBeVisible();
+  await expect(counter(page)).toContainText('Frame 1 of 3');
+  await expect(copy).toBeDisabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeDisabled();
+
+  await page.evaluate(() => window.finishRead());
+  await expect(page.getByText('replacement.jpg · 60 × 40')).toBeVisible();
+  await page.clock.runFor(100);
+  await expect(copy).toBeEnabled();
+  await expect(frameButton(page, 'Download frame 1 as PNG')).toBeEnabled();
+  await copy.click();
+  const copied = await page.evaluate(() => window.copied);
+  expect(copied).toContain('const frames =');
+  expect(copied).toContain('"glowRadius": 4');
+  expect(copied).toContain('"columns": 60');
+  expect(copied).not.toContain('replacement.jpg');
+  await page.clock.runFor(3500);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+
+  await frameButton(page, 'Undo').click();
+  await page.clock.runFor(100);
+  await expect(page.getByText('original.png · 60 × 40')).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Grid width' })).toHaveValue('60');
+  await expect(page.getByRole('slider', { name: 'Glow radius' })).toHaveValue('4');
+  await frameButton(page, 'Redo').click();
+  await page.clock.runFor(100);
+  await expect(counter(page)).toContainText('Frame 2 of 3');
+  await frameButton(page, 'Frame 1: Raster image').click();
+  await expect(page.getByText('replacement.jpg · 60 × 40')).toBeVisible();
+  await expect(copy).toBeEnabled();
+});
 
 test('PNG input fits the glyph grid and exports the current mixed sequence', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

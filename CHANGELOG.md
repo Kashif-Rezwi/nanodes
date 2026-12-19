@@ -10,6 +10,7 @@
 
 ### Website and playground
 
+- Keep playback running through sequence setting changes and hold the selected frame during frame-specific edits. Preserve manual Pause and resume after valid preparation.
 - Build, reorder, edit, undo and redo sequences of up to 24 frames, with shared animation, appearance and grid settings.
 - Copy the complete validated design as JavaScript, React, Astro, Vue or Svelte, and download the selected settled frame as a PNG.
 - Sample local PNG and JPEG images into the glyph grid and export their prepared artwork without the original image file.

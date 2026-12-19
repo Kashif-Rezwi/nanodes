@@ -12,9 +12,10 @@ export function ToggleRow({
 }) {
   return (
     <div className="ui-toggle">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id} data-playback-control="press">{label}</label>
       <input
         id={id}
+        data-playback-control="press"
         role="switch"
         type="checkbox"
         checked={value}

@@ -64,6 +64,7 @@ export function SelectField({
     <Field {...field}>
       <Select
         id={field.id}
+        data-playback-control="popup"
         value={value}
         data={options}
         allowDeselect={false}
@@ -88,11 +89,19 @@ export function TextField({ value, onChange, ...field }: StringField) {
       <input
         className="ui-input"
         id={field.id}
+        data-playback-control="entry"
+        type="text"
         value={value}
         autoComplete="off"
         aria-invalid={Boolean(field.error)}
         aria-describedby={describedBy(field)}
         onChange={(event) => onChange(event.currentTarget.value)}
+        onKeyDown={event => {
+          if (!event.nativeEvent.isComposing && (event.key === "Enter" || event.key === "Escape")) {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}
       />
     </Field>
   );
@@ -104,6 +113,7 @@ export function CodeField({ value, onChange, path = false, ...field }: StringFie
       <textarea
         className="ui-code"
         id={field.id}
+        data-playback-control="entry"
         rows={path ? 3 : 2}
         value={value}
         maxLength={path ? 8192 : 1024}
@@ -112,6 +122,13 @@ export function CodeField({ value, onChange, path = false, ...field }: StringFie
         aria-invalid={Boolean(field.error)}
         aria-describedby={describedBy(field)}
         onChange={(event) => onChange(event.currentTarget.value)}
+        onKeyDown={event => {
+          if (!event.nativeEvent.isComposing && (event.key === "Escape" ||
+            (event.key === "Enter" && (event.ctrlKey || event.metaKey)))) {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}
       />
     </Field>
   );

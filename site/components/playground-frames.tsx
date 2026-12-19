@@ -32,6 +32,7 @@ export function StarterExamples({ activeId, onLoad }: StarterExamplesProps) {
           variant="secondary"
           size="sm"
           className={styles.starters}
+          data-playback-control="popup"
           aria-label="Starter examples"
           title="Starter examples"
         >
@@ -199,6 +200,7 @@ export function PlaygroundFrames({
                 id={`playground-frame-${frame.id}`}
                 className={styles.frameSelect}
                 type="button"
+                data-playback-control="press"
                 tabIndex={isActiveStop ? 0 : -1}
                 aria-pressed={isSelected}
                 aria-label={label}
@@ -217,6 +219,7 @@ export function PlaygroundFrames({
               {canRemove ? (
                 <button
                   type="button"
+                  data-playback-control="press"
                   className={styles.remove}
                   tabIndex={isActiveStop ? 0 : -1}
                   aria-label={`Remove frame ${index + 1}: ${name}`}
@@ -292,7 +295,7 @@ function AddFrameMenu({
       }}
     >
       <Menu.Target>
-        <IconButton ref={trigger} variant="secondary" size="sm" label="Add frame">
+        <IconButton ref={trigger} variant="secondary" size="sm" label="Add frame" data-playback-control="popup">
           <Icon name="plus" />
         </IconButton>
       </Menu.Target>

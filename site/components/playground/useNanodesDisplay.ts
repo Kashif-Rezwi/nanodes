@@ -2,10 +2,11 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { mountDisplay, type DisplayController } from "nanodes";
 import { prepareSequence, type Artwork, type PreviewCache } from "@/lib/playground";
 import type { Diagnostic, EditorState, Settings } from "@/lib/playground/types";
+import { frameControl, useFrameInteraction } from "./useFrameInteraction";
 
 type Playback = "idle" | "playing" | "paused" | "finished" | "restarting";
 type Transition = Settings["transition"];
-type PlaybackHold = "hover" | "frame" | "raster" | "preparation" | "visibility";
+type PlaybackHold = "hover" | "control" | "raster" | "preparation" | "visibility";
 interface Mounted {
   display: DisplayController;
   glyph: HTMLElement;
@@ -14,14 +15,13 @@ interface Mounted {
 }
 interface Validation { revision: number; art?: readonly Artwork[]; errors: ReadonlyMap<string, Diagnostic>; failure?: string }
 
-function isFrameControl(panel: HTMLElement | null, target: EventTarget | null) {
-  return Boolean(panel && target instanceof Element && panel.contains(target) && target.closest("[data-frame-control]"));
-}
-
 export function useNanodesDisplay(state: EditorState, revision: number, reduced: boolean, rasterLoading: boolean, select: (id: string | null) => void) {
   const { drafts, selectedId, settings } = state;
   const host = useRef<HTMLDivElement>(null);
   const settingsPanel = useRef<HTMLDivElement>(null);
+  const interactionRoot = useRef<HTMLDivElement>(null);
+  const frameInteraction = useFrameInteraction(interactionRoot);
+  const frameFocus = useRef<{ control: string; target: HTMLElement; header?: HTMLElement | null } | null>(null);
   const mounted = useRef<Mounted | null>(null);
   const cache = useRef<PreviewCache>({
     columns: 0, rows: "auto", items: new WeakMap(), rasterItems: new WeakMap(), accepted: new Map(),
@@ -32,7 +32,6 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   const [offscreen, setOffscreen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [frameFocused, setFrameFocused] = useState(false);
   const firstMount = useRef(true);
   const spaceTarget = useRef<EventTarget | null>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -153,6 +152,25 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     reflectSelection();
   }, [selectedId, drafts, settings, validation]);
 
+  useLayoutEffect(() => {
+    const previous = frameFocus.current;
+    frameFocus.current = null;
+    if (!previous || document.activeElement !== document.body) return;
+    const { control, target, header } = previous;
+    const replacement = settingsPanel.current?.querySelector<HTMLElement>(`[data-frame-control="${CSS.escape(control)}"]`);
+    let next: HTMLElement | null | undefined;
+    if (replacement?.matches("button")) next = replacement;
+    else if (target.id) next = replacement?.querySelector<HTMLElement>(`#${CSS.escape(target.id)}`);
+    else if (target.matches('input[type="radio"]')) next = replacement?.querySelector<HTMLElement>('input[type="radio"]:checked');
+    else if (target.matches('button[aria-pressed][tabindex]')) next = replacement?.querySelector<HTMLElement>('button[aria-pressed][tabindex="0"]');
+    else {
+      const label = target.getAttribute("aria-label");
+      if (replacement && label) next = Array.from(replacement.querySelectorAll<HTMLElement>("[aria-label]"))
+        .find(node => node.getAttribute("aria-label") === label);
+    }
+    (next ?? header)?.focus({ preventScroll: true });
+  }, [selectedId]);
+
   useEffect(() => {
     mounted.current?.display.setTransition(reduced ? "none" : settings.transition);
   }, [settings.transition, reduced]);
@@ -232,7 +250,7 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     if (drafts.length < 2) return;
     if (playback === "finished" || !nextId) {
       // Keep the current frame while validation or another playback hold prevents a replay.
-      if (playbackReady && !isFrameControl(settingsPanel.current, document.activeElement)) restartSequence();
+      if (playbackReady && !frameInteraction.activeNow.current) restartSequence();
       else setPlayback("restarting");
     } else setPlayback("playing");
   }
@@ -255,59 +273,23 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
 
   const restarting = playback === "restarting";
   const requested = playback === "playing" || restarting;
-  const canAdvance = requested && playbackReady && Boolean(nextId || restarting);
-  const advanceAutomatically = useEffectEvent(() => {
-    // An edit or focus change can arrive immediately before the deadline.
-    if (!canAdvance || isFrameControl(settingsPanel.current, document.activeElement)) return;
+  const canAdvance = requested && playbackReady && !frameInteraction.active && Boolean(nextId || restarting);
+  const advanceAutomatically = useEffectEvent((scheduledRevision: number) => {
+    // A completed press can invalidate the timer before its deferred release paint.
+    if (!canAdvance || frameInteraction.activeNow.current || scheduledRevision !== frameInteraction.revisionNow.current) return;
+    const target = document.activeElement;
+    const control = frameControl(settingsPanel.current, target);
+    if (control?.dataset.frameControl && target instanceof HTMLElement) frameFocus.current = {
+      control: control.dataset.frameControl, target, header: control.closest(".ui-section")?.querySelector<HTMLElement>("h3 button"),
+    };
     if (restarting) restartSequence();
     else step();
   });
   useEffect(() => {
-    if (!requested || reduced) return;
-    const panel = settingsPanel.current;
-    let timer: number | undefined;
-    let focusPaint: number | undefined;
-    const stopTimer = () => {
-      window.clearTimeout(timer);
-      timer = undefined;
-    };
-    const startTimer = () => {
-      stopTimer();
-      timer = window.setTimeout(() => {
-        timer = undefined;
-        advanceAutomatically();
-      }, restarting ? 0 : settings.interval);
-    };
-    // Hold the clock synchronously, then update feedback after native focus and input events finish.
-    function reportFocus() {
-      if (focusPaint !== undefined) window.cancelAnimationFrame(focusPaint);
-      focusPaint = window.requestAnimationFrame(() => {
-        focusPaint = undefined;
-        setFrameFocused(isFrameControl(panel, document.activeElement));
-      });
-    }
-    function enterSettings(event: FocusEvent) {
-      if (canAdvance) {
-        if (isFrameControl(panel, event.target)) stopTimer();
-        else if (timer === undefined) startTimer();
-      }
-      reportFocus();
-    }
-    function leaveSettings(event: FocusEvent) {
-      if (canAdvance && !isFrameControl(panel, event.relatedTarget) && timer === undefined) startTimer();
-      reportFocus();
-    }
-    document.addEventListener("focusin", enterSettings);
-    document.addEventListener("focusout", leaveSettings);
-    if (canAdvance && !isFrameControl(panel, document.activeElement)) startTimer();
-    reportFocus();
-    return () => {
-      stopTimer();
-      if (focusPaint !== undefined) window.cancelAnimationFrame(focusPaint);
-      document.removeEventListener("focusin", enterSettings);
-      document.removeEventListener("focusout", leaveSettings);
-    };
-  }, [requested, reduced, canAdvance, restarting, nextId, selectedId, settings.interval]);
+    if (!canAdvance) return;
+    const timer = window.setTimeout(advanceAutomatically, restarting ? 0 : settings.interval, frameInteraction.revision);
+    return () => window.clearTimeout(timer);
+  }, [canAdvance, restarting, nextId, selectedId, settings.interval, drafts, frameInteraction.revision]);
 
   let hold: PlaybackHold | undefined;
   if (requested && !reduced) {
@@ -316,12 +298,12 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     else if (hidden || offscreen) hold = "visibility";
     else if (nextId || restarting) {
       if (hovered) hold = "hover";
-      else if (frameFocused) hold = "frame";
+      else if (frameInteraction.active) hold = "control";
     }
   }
   return {
     host, validation, accepted, shownId, playback: reduced && requested ? "idle" as const : restarting ? "playing" as const : playback,
-    hold, canPlay, previousId, nextId, settingsPanel,
+    hold, canPlay, previousId, nextId, settingsPanel, interactionRoot,
     inspect, navigate, play, pause: () => setPlayback("paused"), stop,
     startSequence: () => setPlayback("playing"),
   };

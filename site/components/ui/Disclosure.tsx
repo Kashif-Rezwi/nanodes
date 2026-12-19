@@ -35,6 +35,7 @@ export function Disclosure({
         <button
           ref={trigger}
           type="button"
+          data-playback-control="press"
           aria-expanded={open}
           aria-controls={panel}
           aria-describedby={description ? descId : undefined}
@@ -55,7 +56,7 @@ export function Disclosure({
         <div className="ui-section-body">
           {children}
           {modified && onReset && (
-            <Button variant="secondary" size="xs" className="ui-section-reset" {...resetDataAttributes} onClick={() => {
+            <Button variant="secondary" size="xs" className="ui-section-reset" data-playback-control="press" {...resetDataAttributes} onClick={() => {
               trigger.current?.focus();
               onReset();
             }}>

@@ -85,7 +85,7 @@ export function Playground() {
   const singleFrameNote = !problem && frameCount === 1 ? "Add another frame to play a sequence." : "";
   const holdNotice = preview.hold ? {
     hover: "Paused while inspecting preview.",
-    frame: "Paused while editing frame.",
+    control: "Paused while using controls.",
     raster: "Playback waiting for image.",
     preparation: "Playback waiting for preview.",
     visibility: "Paused while preview is out of view.",
@@ -346,7 +346,8 @@ export function Playground() {
   }
 
   const editor = (
-    <div className="playground" onFocus={revealInspectorFocus} onKeyDown={handleHistory} onClickCapture={(event) => {
+    <div className="playground" ref={preview.interactionRoot} data-playback-pending={pendingStarter !== null || undefined}
+      onFocus={revealInspectorFocus} onKeyDown={handleHistory} onClickCapture={(event) => {
       // Keep keyboard shortcuts available after Safari pointer interactions.
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -363,7 +364,7 @@ export function Playground() {
       </div>
       <Panel className="playground-layout">
         <div className="playground-timeline">
-          <div className="playground-toolbar">
+          <div className="playground-toolbar" data-playback-scope>
             <PlaygroundFrames
               frames={drafts}
               selectedId={selectedId}
@@ -383,6 +384,7 @@ export function Playground() {
               <div className="playground-history" role="group" aria-label="History">
                 <IconButton
                   id="playground-undo"
+                  data-playback-control="press"
                   variant="secondary"
                   size="sm"
                   label="Undo"
@@ -394,6 +396,7 @@ export function Playground() {
                 </IconButton>
                 <IconButton
                   id="playground-redo"
+                  data-playback-control="press"
                   variant="secondary"
                   size="sm"
                   label="Redo"
@@ -425,6 +428,7 @@ export function Playground() {
                 variant="ghost"
                 size="xs"
                 label="Previous frame"
+                data-playback-control="press"
                 disabled={!preview.previousId}
                 onClick={() => preview.navigate(-1)}
               >
@@ -450,6 +454,7 @@ export function Playground() {
                 variant="ghost"
                 size="xs"
                 label="Next frame"
+                data-playback-control="press"
                 disabled={!preview.nextId}
                 onClick={() => preview.navigate(1)}
               >
@@ -475,7 +480,7 @@ export function Playground() {
             </div>
           </div>
         </div>
-        <aside className="playground-form" aria-label="Inspector">
+        <aside className="playground-form" aria-label="Inspector" data-playback-scope>
           <Inspector state={state} frame={draft} diagnostic={error} expanded={expanded}
             originalFrame={starterFrames?.find(frame => frame.id === selectedId)}
             settingsPanel={preview.settingsPanel}

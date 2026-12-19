@@ -54,6 +54,7 @@ export function CopyCodeButton({ state, art, onNotice }: ExportProps) {
         variant="secondary"
         size="md"
         className="pg-copy-code"
+        data-playback-control="press"
         aria-label={`Copy code · ${frames}`}
         aria-description={`Copy ${format.label} for the entire sequence and its settings.`}
         aria-describedby={prepared ? "pg-copy-raster-note" : undefined}
@@ -101,7 +102,7 @@ export function DownloadFrameButton({ state, art, position, onNotice }: ExportPr
       transitionProps={{ duration: 0 }}
       classNames={{ tooltip: "pg-download-tip" }}
     >
-      <IconButton className="pg-download" label={label} title="" disabled={!selected} onClick={download}>
+      <IconButton className="pg-download" label={label} title="" disabled={!selected} data-playback-control="press" onClick={download}>
         <Icon name="download" />
       </IconButton>
     </Tooltip>

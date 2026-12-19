@@ -246,6 +246,10 @@
 }
 
 /* Playground-specific Inspector Controls: ScrubberSlider & ColorSwatchPicker */
+.pg-inspector-sections div[data-frame-control] {
+  display: contents;
+}
+
 .pg-scrubber {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -454,29 +458,29 @@
   height: 100%;
 }
 
-.pg-hex input[type="color"] {
+.pg-color-trigger {
   width: 18px;
   height: 18px;
+  flex: 0 0 18px;
   padding: 0;
-  overflow: hidden;
   border: 0;
   border-radius: 3px;
-  background: none;
-  cursor: pointer;
 }
 
-.pg-hex input[type="color"]:focus-visible {
+.pg-color-trigger:focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
 }
 
-.pg-hex input::-webkit-color-swatch-wrapper {
-  padding: 0;
+.pg-color-picker {
+  max-width: calc(100vw - 24px);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-popover);
 }
 
-.pg-hex input::-webkit-color-swatch {
-  border: 0;
-  border-radius: 3px;
+.pg-color-done {
+  width: 100%;
+  margin-block-start: var(--space-3);
 }
 
 .pg-hex:has([aria-invalid="true"]) {
@@ -711,7 +715,7 @@
     outline-color: Highlight;
   }
 
-  .pg-swatch {
+  .pg-swatch, .pg-color-trigger {
     forced-color-adjust: none;
   }
 

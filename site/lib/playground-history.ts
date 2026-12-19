@@ -1,4 +1,5 @@
-import type { EditorState, UpdateStrategy } from "./playground/types";
+import { usesRaster, type EditorState, type FrameDraft, type Settings, type UpdateStrategy } from "./playground/types";
+import type { RasterImage } from "./playground/raster";
 
 const HISTORY_LIMIT = 100;
 const COALESCE_WINDOW_MS = 500;
@@ -21,6 +22,8 @@ interface EditorHistory {
 type EditorAction =
   | { type: "select"; id: string | null }
   | { type: "change"; value: EditorState; strategy: UpdateStrategy; coalesceKey?: string; timestamp?: number }
+  | { type: "settings"; settings: Settings; strategy: UpdateStrategy; coalesceKey?: string; timestamp?: number }
+  | { type: "raster"; frame: FrameDraft; raster: RasterImage; timestamp: number }
   | { type: "undo" | "redo" };
 
 type HistoryShortcut = Pick<KeyboardEvent, "key" | "altKey" | "metaKey" | "ctrlKey" | "shiftKey">;
@@ -42,6 +45,17 @@ export function editorHistoryReducer(history: EditorHistory, action: EditorActio
   const { present, past, future, mountRevision } = history;
   if (action.type === "select") {
     return present.selectedId === action.id ? history : { ...history, present: { ...present, selectedId: action.id } };
+  }
+  if (action.type === "settings") {
+    // Keep newer selection and raster results when a sequence control commits its settings.
+    const { settings, strategy, coalesceKey, timestamp } = action;
+    return editorHistoryReducer(history, { type: "change", value: { ...present, settings }, strategy, coalesceKey, timestamp });
+  }
+  if (action.type === "raster") {
+    // A completed decode applies to the latest design, only while its original frame is still selected and intact.
+    if (present.selectedId !== action.frame.id || !usesRaster(action.frame) || !present.drafts.includes(action.frame)) return history;
+    const drafts = present.drafts.map(frame => frame === action.frame ? { ...frame, raster: action.raster } : frame);
+    return editorHistoryReducer(history, { type: "change", value: { ...present, drafts }, strategy: "remount", timestamp: action.timestamp });
   }
   if (action.type === "change") {
     if (present === action.value) return history;

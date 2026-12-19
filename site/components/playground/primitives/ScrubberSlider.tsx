@@ -29,6 +29,7 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
   const { min, max, step, unit, defaultValue } = range;
   const [draft, setDraft] = useState<string | null>(null);
   const readout = useRef<HTMLInputElement>(null);
+  const discardDraft = useRef(false);
   const digits = step.toString().split(".")[1]?.length ?? 0;
   const trackMin = Math.min(range.sliderMin ?? min, value);
   const trackMax = Math.max(range.sliderMax ?? max, value);
@@ -42,17 +43,18 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
 
   function commit() {
     setDraft(null);
+    if (discardDraft.current) { discardDraft.current = false; return; }
     if (!draft?.trim()) return;
     const parsed = Number(draft);
     if (!Number.isFinite(parsed)) return;
     onChange(snapAndClamp(parsed));
   }
-
   return (
     <div className="pg-scrubber">
       <label
         className="ui-label"
         htmlFor={field.id}
+        data-playback-control="press"
         onDoubleClick={() => {
           setDraft(null);
           onChange(defaultValue);
@@ -66,6 +68,7 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
             variant="ghost"
             size="xs"
             className="pg-reset-value"
+            data-playback-control="press"
             label={`Reset ${field.label}`}
             title={`Reset to ${defaultValue.toFixed(digits)} ${formatDisplayUnit(defaultValue, unit)}`}
             onClick={() => {
@@ -82,23 +85,17 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
             ref={readout}
             aria-label={field.label + " value"}
             type="number"
+            data-playback-control="number"
             min={min}
             max={max}
             step={step}
             value={draft ?? value.toFixed(digits)}
-            onChange={event => {
-              const raw = event.currentTarget.value;
-              const inputType = (event.nativeEvent as InputEvent).inputType;
-              if (!inputType && raw.trim() !== "" && Number.isFinite(Number(raw))) {
-                setDraft(null);
-                onChange(snapAndClamp(Number(raw)));
-              } else {
-                setDraft(raw);
-              }
-            }}
+            data-playback-pending={draft !== null || undefined}
+            onChange={event => setDraft(event.currentTarget.value)}
             onFocus={event => event.currentTarget.select()}
             onBlur={commit}
             onKeyDown={event => {
+              if (event.nativeEvent.isComposing) return;
               if (event.key === "ArrowUp" || event.key === "ArrowDown") {
                 event.preventDefault();
                 const current = draft !== null && draft.trim() !== "" && Number.isFinite(Number(draft))
@@ -112,8 +109,9 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
               }
               if (event.key === "Enter") event.currentTarget.blur();
               if (event.key === "Escape") {
-                setDraft(null);
-                event.currentTarget.select();
+                event.preventDefault();
+                discardDraft.current = true;
+                event.currentTarget.blur();
               }
               if (historyCommand(event)) setDraft(null);
             }}
@@ -124,6 +122,7 @@ export function ScrubberSlider({ value, onChange, range, ...field }:
       <input
         id={field.id}
         className="pg-range"
+        data-playback-control="press"
         type="range"
         min={trackMin}
         max={trackMax}

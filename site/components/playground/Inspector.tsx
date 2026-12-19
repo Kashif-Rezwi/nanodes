@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import {
   Button,
   CodeField,
@@ -68,20 +68,28 @@ function RasterField({ frame, loading, error, onPick }: {
   frame: FrameDraft; loading: boolean; error?: string; onPick: (file: File) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const [choosing, setChoosing] = useState(false);
   const raster = frame.raster;
+  useEffect(() => {
+    const element = input.current;
+    const cancel = () => setChoosing(false);
+    element?.addEventListener("cancel", cancel);
+    return () => element?.removeEventListener("cancel", cancel);
+  }, []);
   return (
     <div className="ui-field">
-      <Button id="pg-raster" aria-describedby={error ? "pg-raster-details pg-raster-error" : "pg-raster-details"}
-        onClick={() => input.current?.click()}>
+      <Button id="pg-raster" data-playback-control="popup" aria-describedby={error ? "pg-raster-details pg-raster-error" : "pg-raster-details"}
+        onClick={() => { setChoosing(true); input.current?.click(); }}>
         {raster ? "Replace image" : "Choose image"}
       </Button>
       <input ref={input} type="file" hidden aria-label="PNG or JPEG file" accept="image/png,image/jpeg,.png,.jpg,.jpeg"
         onChange={event => {
+          setChoosing(false);
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
           if (file) onPick(file);
         }} />
-      <small id="pg-raster-details" className="pg-raster-details" role="status">
+      <small id="pg-raster-details" className="pg-raster-details" role="status" data-playback-pending={choosing || undefined}>
         {loading ? "Reading image…" : raster ? `${raster.name} · ${raster.width} × ${raster.height}` : "PNG or JPEG · up to 10 MiB"}
       </small>
       {error && <small id="pg-raster-error" className="ui-error" role="status">{error}</small>}
@@ -195,6 +203,7 @@ export function Inspector({ expanded, onToggle, settingsPanel, originalFrame, ra
             spokenDetail={spokenDetail}
             modified={modified}
             onReset={() => resetSection(controls, restoreRaster)}
+            resetDataAttributes={controls.some(control => control.section === "frame") ? { "data-frame-control": `reset-${id}` } : undefined}
           >
             {controls.map((control, index) => (
               <Fragment key={control.section === "frame" ? frame?.id + "-" + control.id : control.id}>
@@ -203,12 +212,16 @@ export function Inspector({ expanded, onToggle, settingsPanel, originalFrame, ra
                     This frame
                   </MetaLabel>
                 )}
-                <RegistryField control={control} {...context} />
-                {control.id === "image-source" && frame && usesRaster(frame) && (
-                  <RasterField frame={frame} loading={rasterLoading}
-                    error={rasterError || (!rasterLoading && diagnostic?.field === "raster" ? diagnostic.message : undefined)}
-                    onPick={onRasterPick} />
-                )}
+                {control.section === "frame" ? (
+                  <div data-frame-control={control.id}>
+                    <RegistryField control={control} {...context} />
+                    {control.id === "image-source" && frame && usesRaster(frame) && (
+                      <RasterField frame={frame} loading={rasterLoading}
+                        error={rasterError || (!rasterLoading && diagnostic?.field === "raster" ? diagnostic.message : undefined)}
+                        onPick={onRasterPick} />
+                    )}
+                  </div>
+                ) : <RegistryField control={control} {...context} />}
               </Fragment>
             ))}
             {id === "frame" && !frame && <small className="playground-empty">Add a frame to edit its content.</small>}

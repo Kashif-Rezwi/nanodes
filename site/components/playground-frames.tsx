@@ -32,6 +32,7 @@ export function StarterExamples({ activeId, onLoad }: StarterExamplesProps) {
           variant="secondary"
           size="sm"
           className={styles.starters}
+          data-playback-control="popup"
           aria-label="Starter examples"
           title="Starter examples"
         >
@@ -60,6 +61,7 @@ interface PlaygroundFramesProps {
   frames: readonly FrameDraft[];
   selectedId: string | null;
   playingId: string | null;
+  playbackHeld: boolean;
   canAdd: boolean;
   canRemove: boolean;
   errors?: ReadonlyMap<string, Diagnostic>;
@@ -72,7 +74,7 @@ interface PlaygroundFramesProps {
 }
 
 export function PlaygroundFrames({
-  frames, selectedId, playingId, canAdd, canRemove, errors,
+  frames, selectedId, playingId, playbackHeld, canAdd, canRemove, errors,
   onSelect, onAdd, onRemove, onMove, onLimitReached, onMinReached,
 }: PlaygroundFramesProps) {
   const strip = useRef<HTMLOListElement>(null);
@@ -180,7 +182,7 @@ export function PlaygroundFrames({
           const isPlaying = frame.id === playingId;
           const isInvalid = errors?.has(frame.id);
           const modeLabel = frameModes.find(({ value }) => value === frame.mode)?.label;
-          const description = [modeLabel, isInvalid ? "Needs attention" : isPlaying ? "Playing" : ""]
+          const description = [modeLabel, isInvalid ? "Needs attention" : isPlaying ? (playbackHeld ? "Playback held" : "Playing") : ""]
             .filter(Boolean)
             .join(". ");
           const descId = `playground-frame-${frame.id}-desc`;
@@ -198,6 +200,7 @@ export function PlaygroundFrames({
                 id={`playground-frame-${frame.id}`}
                 className={styles.frameSelect}
                 type="button"
+                data-playback-control="press"
                 tabIndex={isActiveStop ? 0 : -1}
                 aria-pressed={isSelected}
                 aria-label={label}
@@ -216,6 +219,7 @@ export function PlaygroundFrames({
               {canRemove ? (
                 <button
                   type="button"
+                  data-playback-control="press"
                   className={styles.remove}
                   tabIndex={isActiveStop ? 0 : -1}
                   aria-label={`Remove frame ${index + 1}: ${name}`}
@@ -291,7 +295,7 @@ function AddFrameMenu({
       }}
     >
       <Menu.Target>
-        <IconButton ref={trigger} variant="secondary" size="sm" label="Add frame">
+        <IconButton ref={trigger} variant="secondary" size="sm" label="Add frame" data-playback-control="popup">
           <Icon name="plus" />
         </IconButton>
       </Menu.Target>

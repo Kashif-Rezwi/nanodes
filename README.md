@@ -219,7 +219,7 @@ The [online playground](https://nanodes.vercel.app/#playground) is a visual edit
 - Choose JavaScript, React, Astro, Vue or Svelte, then **Copy code** for the full validated design. Raster sequences include their prepared glyph rows and need no original image file in the consumer app.
 - Use the download icon in the top-right corner of the preview to save the selected settled frame as a PNG. Add the exported image to a README with meaningful alt text.
 
-Use the transport controls to select or play frames. **Alt + Left/Right Arrow** reorders a focused frame tab; **Ctrl/⌘ + Z** undoes changes and **Ctrl/⌘ + Shift + Z** redoes them (Ctrl + Y also works).
+Use the transport controls to select or play frames. Sequence settings update during playback. Editing a frame holds its selection until focus leaves the frame controls, then playback resumes once the design is valid if it was playing. Manual Pause persists across setting changes. **Alt + Left/Right Arrow** reorders a focused frame tab; **Ctrl/⌘ + Z** undoes changes and **Ctrl/⌘ + Shift + Z** redoes them (Ctrl + Y also works).
 
 PNG and JPEG input is a website editor feature. The library accepts text, filled SVG paths and already prepared glyph frames. See [local package integration](#local-package-integration) for a compatible build of the development API.
 

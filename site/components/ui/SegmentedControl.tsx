@@ -51,7 +51,7 @@ export function SegmentedControl({
       }}
     >
       {options.map((option) => (
-        <label key={option.value}>
+        <label key={option.value} data-playback-control="press">
           <input
             type="radio"
             name={group}

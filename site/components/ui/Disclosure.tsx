@@ -11,6 +11,7 @@ export function Disclosure({
   detail,
   spokenDetail,
   onReset,
+  resetDataAttributes,
   children,
 }: {
   title: string;
@@ -20,6 +21,7 @@ export function Disclosure({
   detail?: string;
   spokenDetail?: string;
   onReset?: () => void;
+  resetDataAttributes?: Record<`data-${string}`, string | boolean | undefined>;
   children: ReactNode;
 }) {
   const panel = useId();
@@ -53,7 +55,7 @@ export function Disclosure({
         <div className="ui-section-body">
           {children}
           {modified && onReset && (
-            <Button variant="secondary" size="xs" className="ui-section-reset" onClick={() => {
+            <Button variant="secondary" size="xs" className="ui-section-reset" {...resetDataAttributes} onClick={() => {
               trigger.current?.focus();
               onReset();
             }}>

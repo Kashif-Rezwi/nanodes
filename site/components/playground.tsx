@@ -34,15 +34,6 @@ function sameSettings(left: Settings, right: Settings) {
   return (Object.keys(defaults) as (keyof Settings)[]).every(key => left[key] === right[key]);
 }
 
-function isTransitionOnlyEdit(previous: EditorState, next: EditorState) {
-  return previous.drafts === next.drafts
-    && previous.selectedId === next.selectedId
-    && previous.settings.transition !== next.settings.transition
-    && (Object.keys(defaults) as (keyof Settings)[]).every(
-      key => key === "transition" || previous.settings[key] === next.settings[key],
-    );
-}
-
 export function Playground() {
   const [history, dispatch] = useReducer(editorHistoryReducer, {
     past: [], future: [], mountRevision: 0,
@@ -58,13 +49,13 @@ export function Playground() {
   const [feedback, setFeedback] = useState("");
   const [rasterLoading, setRasterLoading] = useState(false);
   const [rasterError, setRasterError] = useState("");
-  const rasterRequest = useRef<AbortController | null>(null);
+  const rasterRequest = useRef<{ controller: AbortController; frame?: FrameDraft } | null>(null);
   const saturnFrames = useRef<readonly FrameDraft[] | null>(null);
   const nextId = useRef(0);
   const nextFocus = useRef<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  const preview = useNanodesDisplay(state, history.mountRevision, reduced, id => {
+  const preview = useNanodesDisplay(state, history.mountRevision, reduced, rasterLoading, id => {
     cancelRasterImport();
     setFeedback("");
     dispatch({ type: "select", id });
@@ -92,8 +83,15 @@ export function Playground() {
     : `${String(position + 1).padStart(2, "0")} / ${String(frameCount).padStart(2, "0")}`;
   const reducedBlocked = Boolean(reduced && frameCount > 1 && !problem);
   const singleFrameNote = !problem && frameCount === 1 ? "Add another frame to play a sequence." : "";
+  const holdNotice = preview.hold ? {
+    hover: "Paused while inspecting preview.",
+    frame: "Paused while editing frame.",
+    raster: "Playback waiting for image.",
+    preparation: "Playback waiting for preview.",
+    visibility: "Paused while preview is out of view.",
+  }[preview.hold] : "";
   const infoNotice = rasterLoading && !usesRaster(draft) ? "Reading image…"
-    : !problem && !reducedBlocked ? (preview.holding ? "Paused while inspecting preview." : feedback) : "";
+    : !problem && !reducedBlocked ? (holdNotice || feedback) : "";
 
   function notifyExport(message: string) {
     setExportNotice(current => ({ id: (current?.id ?? 0) + 1, message }));
@@ -111,7 +109,7 @@ export function Playground() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
-  useEffect(() => () => rasterRequest.current?.abort(), []);
+  useEffect(() => () => rasterRequest.current?.controller.abort(), []);
 
   useEffect(() => {
     if (nextFocus.current) {
@@ -127,15 +125,20 @@ export function Playground() {
     }
   }, [state, selectedId]);
 
-  function commitEdit(value: EditorState, strategy: UpdateStrategy, coalesceKey?: string, notice = "", preservePlayback = false) {
-    cancelRasterImport();
-    if (!preservePlayback) preview.stop();
+  function commitEdit(value: EditorState, strategy: UpdateStrategy, coalesceKey?: string, notice = "") {
+    const target = rasterRequest.current?.frame;
+    const sequenceOnly = value.drafts === state.drafts && value.selectedId === state.selectedId
+      && value.activeId === state.activeId && value.galleryBaseline === state.galleryBaseline;
+    if (!sequenceOnly || target?.id !== state.selectedId) cancelRasterImport();
     setFeedback(notice);
-    dispatch({ type: "change", value, strategy, coalesceKey, timestamp: Date.now() });
+    const edit = { strategy, coalesceKey, timestamp: Date.now() };
+    dispatch(sequenceOnly
+      ? { type: "settings", settings: value.settings, ...edit }
+      : { type: "change", value, ...edit });
   }
 
   function cancelRasterImport() {
-    rasterRequest.current?.abort();
+    rasterRequest.current?.controller.abort();
     rasterRequest.current = null;
     setRasterLoading(false);
     setRasterError("");
@@ -145,17 +148,17 @@ export function Playground() {
     read: (signal: AbortSignal) => Promise<RasterImage>,
     apply: (raster: RasterImage) => void,
     onError: (message: string) => void,
+    frame?: FrameDraft,
   ) {
     cancelRasterImport();
-    const request = new AbortController();
+    const request = { controller: new AbortController(), frame };
     rasterRequest.current = request;
     setRasterLoading(true);
-    preview.stop();
     try {
-      const raster = await read(request.signal);
-      if (!request.signal.aborted) apply(raster);
+      const raster = await read(request.controller.signal);
+      if (!request.controller.signal.aborted && rasterRequest.current === request) apply(raster);
     } catch (error) {
-      if (request.signal.aborted) return;
+      if (request.controller.signal.aborted) return;
       const message = error instanceof Error ? error.message : "The image could not be opened.";
       onError(message);
     } finally {
@@ -170,8 +173,12 @@ export function Playground() {
     if (!draft || !usesRaster(draft)) return;
     void importRaster(
       signal => decodeRaster(file, signal),
-      raster => commitEdit({ ...state, drafts: drafts.map(frame => frame === draft ? { ...frame, raster } : frame) }, "remount"),
+      raster => {
+        setFeedback("");
+        dispatch({ type: "raster", frame: draft, raster, timestamp: Date.now() });
+      },
       message => setRasterError(draft.raster ? message + " Kept the previous image." : message),
+      draft,
     );
   }
 
@@ -179,6 +186,7 @@ export function Playground() {
     const example = starterExamples.find((entry) => entry.id === id);
     if (!example) return;
     setPendingStarter(null);
+    preview.stop();
     const resetGalleryBaseline = !gallery
       && state.galleryBaseline !== undefined
       && sameSettings(state.settings, state.galleryBaseline);
@@ -193,7 +201,7 @@ export function Playground() {
         ...state, drafts: frames, selectedId: frames[0].id, activeId: id, settings,
         galleryBaseline: gallery ? settings : undefined,
       }, "remount");
-      if (frames.length > 1 && settings.autoplay) preview.autoplay(true);
+      if (frames.length > 1 && settings.autoplay) preview.startSequence();
       if (id === "saturn") setExpanded(current => ({ ...current, frame: true }));
     }
     const asset = example.rasterAsset;
@@ -257,6 +265,7 @@ export function Playground() {
     const added = createFrame(`custom-${++nextId.current}`, mode);
     setExpanded(current => ({ ...current, frame: true }));
     nextFocus.current = mode === "svg" ? "pg-preset" : "pg-text";
+    preview.stop();
     commitEdit({ ...state, drafts: [...drafts, added], selectedId: added.id }, "remount");
   }
 
@@ -273,6 +282,7 @@ export function Playground() {
     const neighbor = remaining[index] ?? remaining[index - 1];
     const next = wasSelected ? neighbor?.id ?? null : selectedId;
     nextFocus.current = neighbor ? `playground-frame-${neighbor.id}` : "playground-add-frame";
+    preview.stop();
     commitEdit(
       { ...state, drafts: remaining, selectedId: next },
       "remount",
@@ -288,6 +298,7 @@ export function Playground() {
     const [moved] = reordered.splice(fromIndex, 1);
     reordered.splice(toIndex, 0, moved);
     nextFocus.current = `playground-frame-${id}`;
+    preview.stop();
     commitEdit(
       { ...state, drafts: reordered, selectedId: id },
       "remount",
@@ -357,6 +368,7 @@ export function Playground() {
               frames={drafts}
               selectedId={selectedId}
               playingId={isPlaying ? preview.shownId : null}
+              playbackHeld={Boolean(preview.hold)}
               canAdd={canAdd}
               canRemove={canRemove}
               errors={errors}
@@ -457,7 +469,7 @@ export function Playground() {
               )}
               {infoNotice && <div className="playground-notice" role="status">{infoNotice}</div>}
               <VisuallyHidden role="status">
-                {isPlaying && !preview.holding ? "Playing sequence." : preview.playback === "paused" ? "Sequence paused."
+                {isPlaying && preview.canPlay && !preview.hold ? "Playing sequence." : preview.playback === "paused" ? "Sequence paused."
                   : preview.playback === "finished" ? "Sequence finished." : ""}
               </VisuallyHidden>
             </div>
@@ -470,8 +482,11 @@ export function Playground() {
             rasterLoading={rasterLoading} rasterError={rasterError} onRasterPick={pickRaster}
             onToggle={section => setExpanded(current => ({ ...current, [section]: !current[section] }))}
             onChange={(value, strategy, coalesceKey) => {
-              commitEdit(value, strategy, coalesceKey, "", isTransitionOnlyEdit(state, value));
-              if (value.settings.autoplay && !state.settings.autoplay) preview.autoplay(false);
+              commitEdit(value, strategy, coalesceKey);
+              if (value.settings.autoplay !== state.settings.autoplay) {
+                if (value.settings.autoplay) preview.play();
+                else preview.stop();
+              }
             }} />
           <div className="pg-inspector-footer">
             <CopyCodeButton state={state} art={exportArt} onNotice={notifyExport} />

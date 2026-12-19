@@ -60,6 +60,7 @@ interface PlaygroundFramesProps {
   frames: readonly FrameDraft[];
   selectedId: string | null;
   playingId: string | null;
+  playbackHeld: boolean;
   canAdd: boolean;
   canRemove: boolean;
   errors?: ReadonlyMap<string, Diagnostic>;
@@ -72,7 +73,7 @@ interface PlaygroundFramesProps {
 }
 
 export function PlaygroundFrames({
-  frames, selectedId, playingId, canAdd, canRemove, errors,
+  frames, selectedId, playingId, playbackHeld, canAdd, canRemove, errors,
   onSelect, onAdd, onRemove, onMove, onLimitReached, onMinReached,
 }: PlaygroundFramesProps) {
   const strip = useRef<HTMLOListElement>(null);
@@ -180,7 +181,7 @@ export function PlaygroundFrames({
           const isPlaying = frame.id === playingId;
           const isInvalid = errors?.has(frame.id);
           const modeLabel = frameModes.find(({ value }) => value === frame.mode)?.label;
-          const description = [modeLabel, isInvalid ? "Needs attention" : isPlaying ? "Playing" : ""]
+          const description = [modeLabel, isInvalid ? "Needs attention" : isPlaying ? (playbackHeld ? "Playback held" : "Playing") : ""]
             .filter(Boolean)
             .join(". ");
           const descId = `playground-frame-${frame.id}-desc`;

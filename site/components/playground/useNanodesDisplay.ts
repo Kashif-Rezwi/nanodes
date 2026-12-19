@@ -3,8 +3,9 @@ import { mountDisplay, type DisplayController } from "nanodes";
 import { prepareSequence, type Artwork, type PreviewCache } from "@/lib/playground";
 import type { Diagnostic, EditorState, Settings } from "@/lib/playground/types";
 
-type Playback = "idle" | "playing" | "paused" | "finished";
+type Playback = "idle" | "playing" | "paused" | "finished" | "restarting";
 type Transition = Settings["transition"];
+type PlaybackHold = "hover" | "frame" | "raster" | "preparation" | "visibility";
 interface Mounted {
   display: DisplayController;
   glyph: HTMLElement;
@@ -13,7 +14,11 @@ interface Mounted {
 }
 interface Validation { revision: number; art?: readonly Artwork[]; errors: ReadonlyMap<string, Diagnostic>; failure?: string }
 
-export function useNanodesDisplay(state: EditorState, revision: number, reduced: boolean, select: (id: string | null) => void) {
+function isFrameControl(panel: HTMLElement | null, target: EventTarget | null) {
+  return Boolean(panel && target instanceof Element && panel.contains(target) && target.closest("[data-frame-control]"));
+}
+
+export function useNanodesDisplay(state: EditorState, revision: number, reduced: boolean, rasterLoading: boolean, select: (id: string | null) => void) {
   const { drafts, selectedId, settings } = state;
   const host = useRef<HTMLDivElement>(null);
   const settingsPanel = useRef<HTMLDivElement>(null);
@@ -23,16 +28,17 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   });
   const [validation, setValidation] = useState<Validation | null>(null);
   const [shownId, setShownId] = useState<string | null>(null);
-  const [playback, setPlayback] = useState<Playback>("idle");
+  const [playback, setPlayback] = useState<Playback>(settings.autoplay && drafts.length > 1 ? "playing" : "idle");
   const [offscreen, setOffscreen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [frameFocused, setFrameFocused] = useState(false);
   const firstMount = useRef(true);
-  const autoplayOnMount = useRef(settings.autoplay);
   const spaceTarget = useRef<EventTarget | null>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const accepted = validation?.revision === revision && !validation.errors.size && validation.art?.length === drafts.length
     ? validation.art : undefined;
-  const canPlay = Boolean(accepted) && drafts.length > 1 && !reduced;
+  const canPlay = Boolean(accepted) && drafts.length > 1 && !reduced && !rasterLoading;
   const selectedIndex = drafts.findIndex(frame => frame.id === selectedId);
 
   function adjacentId(offset: -1 | 1) {
@@ -62,7 +68,6 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
   }
 
   function stop() {
-    autoplayOnMount.current = false;
     setPlayback("idle");
   }
   function inspect(id: string | null, transition: Transition = "none") {
@@ -101,11 +106,11 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
         mounted.current = { display, glyph, art, shownId: null };
       }
       present(selectedId, "none");
+      const position = pointer.current;
+      const target = position && document.elementFromPoint(position.x, position.y);
+      setHovered(Boolean(target && mounted.current?.shownId && mounted.current.glyph.contains(target)));
       if (restoreFocus && mounted.current?.glyph.tabIndex === 0) mounted.current.glyph.focus({ preventScroll: true });
       setValidation({ revision, errors, art });
-      if (autoplayOnMount.current && settings.autoplay && !errors.size && art.length > 1) {
-        setPlayback("playing");
-      }
     } catch (error) {
       mounted.current?.display.destroy();
       mounted.current = null;
@@ -113,7 +118,6 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
       setShownId(null);
       setValidation({ revision, errors, failure: error instanceof Error ? error.message : "Preview could not render." });
     }
-    autoplayOnMount.current = false;
   });
 
   useEffect(() => {
@@ -179,9 +183,18 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
       if (match) activate();
     }
     function visibility() { setHidden(document.hidden); if (document.hidden) spaceTarget.current = null; }
-    function enter(event: PointerEvent) { if (event.pointerType !== "touch") setHovered(isGlyph(event.target)); }
+    function trackPointer(event: PointerEvent) {
+      if (event.pointerType === "touch") return;
+      pointer.current = { x: event.clientX, y: event.clientY };
+      setHovered(isGlyph(event.target));
+    }
     function exit(event: PointerEvent) {
       if (event.pointerType !== "touch" && isGlyph(event.target) && !isGlyph(event.relatedTarget)) setHovered(false);
+    }
+    function leaveHost(event: PointerEvent) {
+      if (event.pointerType === "touch") return;
+      pointer.current = null;
+      setHovered(false);
     }
     function blur() { spaceTarget.current = null; }
     const listeners = new AbortController();
@@ -189,8 +202,11 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     element.addEventListener("click", click, opts);
     element.addEventListener("keydown", keydown, opts);
     element.addEventListener("keyup", keyup, opts);
-    element.addEventListener("pointerover", enter, opts);
+    element.addEventListener("pointerover", trackPointer, opts);
+    element.addEventListener("pointermove", trackPointer, opts);
     element.addEventListener("pointerout", exit, opts);
+    element.addEventListener("pointerleave", leaveHost, opts);
+    element.addEventListener("pointercancel", leaveHost, opts);
     element.addEventListener("focusout", blur, opts);
     document.addEventListener("visibilitychange", visibility, opts);
     visibility();
@@ -206,13 +222,19 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     };
   }, []);
 
-  function play() {
-    if (!canPlay) return;
-    if (playback === "finished" || !nextId) {
-      present(drafts[0].id, settings.transition);
-      select(drafts[0].id);
-    }
+  function restartSequence() {
+    present(drafts[0].id, settings.transition);
+    select(drafts[0].id);
     setPlayback("playing");
+  }
+  const playbackReady = canPlay && !hidden && !offscreen && !hovered;
+  function play() {
+    if (drafts.length < 2) return;
+    if (playback === "finished" || !nextId) {
+      // Keep the current frame while validation or another playback hold prevents a replay.
+      if (playbackReady && !isFrameControl(settingsPanel.current, document.activeElement)) restartSequence();
+      else setPlayback("restarting");
+    } else setPlayback("playing");
   }
   const finishing = playback === "playing" && canPlay && !settings.loop && selectedIndex === drafts.length - 1;
   useEffect(() => {
@@ -231,12 +253,20 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     };
   }, [finishing, settings.transition, settings.duration, settings.interval]);
 
+  const restarting = playback === "restarting";
+  const requested = playback === "playing" || restarting;
+  const canAdvance = requested && playbackReady && Boolean(nextId || restarting);
+  const advanceAutomatically = useEffectEvent(() => {
+    // An edit or focus change can arrive immediately before the deadline.
+    if (!canAdvance || isFrameControl(settingsPanel.current, document.activeElement)) return;
+    if (restarting) restartSequence();
+    else step();
+  });
   useEffect(() => {
-    if (playback !== "playing" || !canPlay || !nextId || hidden || offscreen || hovered) return;
+    if (!requested || reduced) return;
     const panel = settingsPanel.current;
-    const holdsPlayback = (target: EventTarget | null) =>
-      Boolean(panel && target instanceof HTMLElement && panel.contains(target) && target.id !== "pg-transition");
     let timer: number | undefined;
+    let focusPaint: number | undefined;
     const stopTimer = () => {
       window.clearTimeout(timer);
       timer = undefined;
@@ -244,34 +274,55 @@ export function useNanodesDisplay(state: EditorState, revision: number, reduced:
     const startTimer = () => {
       stopTimer();
       timer = window.setTimeout(() => {
-        if (!holdsPlayback(document.activeElement)) step();
-      }, settings.interval);
+        timer = undefined;
+        advanceAutomatically();
+      }, restarting ? 0 : settings.interval);
     };
+    // Hold the clock synchronously, then update feedback after native focus and input events finish.
+    function reportFocus() {
+      if (focusPaint !== undefined) window.cancelAnimationFrame(focusPaint);
+      focusPaint = window.requestAnimationFrame(() => {
+        focusPaint = undefined;
+        setFrameFocused(isFrameControl(panel, document.activeElement));
+      });
+    }
     function enterSettings(event: FocusEvent) {
-      if (holdsPlayback(event.target)) stopTimer();
-      else if (timer === undefined) startTimer();
+      if (canAdvance) {
+        if (isFrameControl(panel, event.target)) stopTimer();
+        else if (timer === undefined) startTimer();
+      }
+      reportFocus();
     }
     function leaveSettings(event: FocusEvent) {
-      if (!holdsPlayback(event.relatedTarget) && timer === undefined) startTimer();
+      if (canAdvance && !isFrameControl(panel, event.relatedTarget) && timer === undefined) startTimer();
+      reportFocus();
     }
-    panel?.addEventListener("focusin", enterSettings);
-    panel?.addEventListener("focusout", leaveSettings);
-    if (!holdsPlayback(document.activeElement)) startTimer();
+    document.addEventListener("focusin", enterSettings);
+    document.addEventListener("focusout", leaveSettings);
+    if (canAdvance && !isFrameControl(panel, document.activeElement)) startTimer();
+    reportFocus();
     return () => {
       stopTimer();
-      panel?.removeEventListener("focusin", enterSettings);
-      panel?.removeEventListener("focusout", leaveSettings);
+      if (focusPaint !== undefined) window.cancelAnimationFrame(focusPaint);
+      document.removeEventListener("focusin", enterSettings);
+      document.removeEventListener("focusout", leaveSettings);
     };
-  }, [playback, canPlay, nextId, selectedId, settings.interval, hidden, offscreen, hovered]);
+  }, [requested, reduced, canAdvance, restarting, nextId, selectedId, settings.interval]);
 
-  function autoplay(afterMount: boolean) {
-    if (afterMount || validation?.revision !== revision) autoplayOnMount.current = true;
-    else play();
+  let hold: PlaybackHold | undefined;
+  if (requested && !reduced) {
+    if (rasterLoading) hold = "raster";
+    else if (!accepted) hold = "preparation";
+    else if (hidden || offscreen) hold = "visibility";
+    else if (nextId || restarting) {
+      if (hovered) hold = "hover";
+      else if (frameFocused) hold = "frame";
+    }
   }
-  const holding = playback === "playing" && canPlay && !!nextId && hovered;
   return {
-    host, validation, accepted, shownId, playback: reduced && playback === "playing" ? "idle" as const : playback,
-    holding, canPlay, previousId, nextId, settingsPanel,
-    inspect, navigate, play, pause: () => setPlayback("paused"), stop, autoplay,
+    host, validation, accepted, shownId, playback: reduced && requested ? "idle" as const : restarting ? "playing" as const : playback,
+    hold, canPlay, previousId, nextId, settingsPanel,
+    inspect, navigate, play, pause: () => setPlayback("paused"), stop,
+    startSequence: () => setPlayback("playing"),
   };
 }

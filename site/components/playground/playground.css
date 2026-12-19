@@ -246,6 +246,10 @@
 }
 
 /* Playground-specific Inspector Controls: ScrubberSlider & ColorSwatchPicker */
+.pg-inspector-sections div[data-frame-control] {
+  display: contents;
+}
+
 .pg-scrubber {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

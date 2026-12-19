@@ -195,6 +195,7 @@ export function Inspector({ expanded, onToggle, settingsPanel, originalFrame, ra
             spokenDetail={spokenDetail}
             modified={modified}
             onReset={() => resetSection(controls, restoreRaster)}
+            resetDataAttributes={controls.some(control => control.section === "frame") ? { "data-frame-control": true } : undefined}
           >
             {controls.map((control, index) => (
               <Fragment key={control.section === "frame" ? frame?.id + "-" + control.id : control.id}>
@@ -203,12 +204,16 @@ export function Inspector({ expanded, onToggle, settingsPanel, originalFrame, ra
                     This frame
                   </MetaLabel>
                 )}
-                <RegistryField control={control} {...context} />
-                {control.id === "image-source" && frame && usesRaster(frame) && (
-                  <RasterField frame={frame} loading={rasterLoading}
-                    error={rasterError || (!rasterLoading && diagnostic?.field === "raster" ? diagnostic.message : undefined)}
-                    onPick={onRasterPick} />
-                )}
+                {control.section === "frame" ? (
+                  <div data-frame-control>
+                    <RegistryField control={control} {...context} />
+                    {control.id === "image-source" && frame && usesRaster(frame) && (
+                      <RasterField frame={frame} loading={rasterLoading}
+                        error={rasterError || (!rasterLoading && diagnostic?.field === "raster" ? diagnostic.message : undefined)}
+                        onPick={onRasterPick} />
+                    )}
+                  </div>
+                ) : <RegistryField control={control} {...context} />}
               </Fragment>
             ))}
             {id === "frame" && !frame && <small className="playground-empty">Add a frame to edit its content.</small>}

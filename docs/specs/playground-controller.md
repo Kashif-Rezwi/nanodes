@@ -18,7 +18,7 @@ The right panel has four sections named **Frame**, **Animation**, **Appearance**
 
 - **Text and captions** — Multiline input and left/center/right alignment. Support uppercase block letters A–Z, numbers, spaces, period, hyphen, slash, and line breaks; normalize lowercase.
 - **SVG source and scale** — Keep presets and add custom filled SVG path data. Switching presets adopts the new preset's default color only when the frame has not been custom-colored. Use the sampler's 0–24 coordinate space and 12-row silhouette raster. Scale must be positive and finite, with a default of 1; enlarging can crop within that raster.
-- **Frame color** — Choose a roving-`tabindex` swatch, enter three or six hex digits (committing on 6 digits, Enter, or blur, and reverting incomplete drafts on blur), or use the native color picker. Apply the color to all content in the frame.
+- **Frame color** — Choose a roving-`tabindex` swatch, enter three or six hex digits (committing on 6 digits, Enter, or blur, and reverting incomplete drafts on blur), or use the custom color popover. Apply the color to all content in the frame.
 - **Content nodes** — Store ordered text/SVG nodes with stable IDs and retain alternate content when switching modes. Adding, removing, and reordering individual nodes is planned for v2.
 
 ### Animation
@@ -63,7 +63,7 @@ Keep package defaults distinct from the editor's starting design. The [public ty
 3. Enter advances on keydown; Space advances on release after a matching press, with scrolling suppressed. Ignore repeats and cancel pending input on blur or document hiding. Repeated activations target the newest frame and retain control focus.
 4. Keep the attribution link as a sibling of the glyph. Its native new-tab action leaves frame selection and requested playback unchanged.
 5. Play and Resume continue from the current frame. Replay, or Play at the final frame with Loop off, restarts at the first frame. Give the first frame a full interval; subsequent automatic steps use start-to-start timing. Offer Replay after both the final transition and its dwell interval have elapsed, including while the pointer remains over the glyph.
-6. Separate requested playback from automatic glyph-hover, frame-field focus, pending or invalid preparation, raster input, visibility, offscreen, and reduced-motion holds. Release temporary holds with a fresh interval. Explicit Pause persists across glyph activation and inspector edits, and cancels queued replays. Frame-specific reset actions use the same focus hold as frame fields. Selecting frames, structural edits and history navigation stop playback for inspection.
+6. Separate requested playback from glyph-hover, active inspector interactions, pending or invalid preparation, raster input, visibility, offscreen, and reduced-motion holds. Immediate controls release their hold after activation or pointer release, including when focus remains. Multi-step text edits and open dropdowns or color pickers retain their hold until completion or dismissal. Explicit Pause persists across glyph activation and inspector edits, and cancels queued replays. Frame-specific reset actions follow the same interaction policy as other immediate controls. Selecting frames, structural edits and history navigation stop playback for inspection.
 7. Invalid frames remain selectable and show their own compatible last valid preview or an empty/error state. Full playback requires a valid sequence. Preserve deliberate blank lines and node gaps.
 
 ## Implementation approach

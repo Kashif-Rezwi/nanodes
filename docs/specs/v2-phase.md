@@ -21,7 +21,7 @@ Nanodes already prepares block text and filled SVG paths on a shared glyph grid.
 
    Only Frame opens initially. Adding, removing, and reordering individual text and SVG nodes remains a follow-up.
 
-   Keep validation, keyboard semantics, hover/focus holds, visibility protections, and reduced motion automatic. **Done when** the scoped controls work together and the [controller acceptance checks](playground-controller.md#acceptance-and-verification) pass. Code and PNG exports must carry the applicable settings.
+   Keep validation, keyboard semantics, hover and active-control holds, visibility protections, and reduced motion automatic. **Done when** the scoped controls work together and the [controller acceptance checks](playground-controller.md#acceptance-and-verification) pass. Code and PNG exports must carry the applicable settings.
 
 ## Export the design
 
